@@ -1,0 +1,15 @@
+INTEGRATION_DATABASE=influencer_ci_1cf0c47d4048
+PUBLIC_SAFE_FIXTURE=True
+DATABASE_CREATED=True
+FIXTURE_CSV_COUNT=9
+FIRST_STATUS=SUCCESS
+FIRST_SKIPPED=False
+FIRST_SOURCE_ROWS=9
+CORE_COUNTS_BEFORE={"campaign_requirement": 1, "dim_brand": 1, "dim_campaign": 1, "dim_influencer": 1, "fact_campaign_deliverable": 1, "fact_campaign_influencer": 1, "fact_campaign_performance": 1, "fact_influencer_performance": 1, "influencer_identity_alias": 1}
+SECOND_STATUS=SKIPPED
+SECOND_SKIPPED=True
+FINGERPRINT_MATCH=True
+CORE_COUNTS_AFTER={"campaign_requirement": 1, "dim_brand": 1, "dim_campaign": 1, "dim_influencer": 1, "fact_campaign_deliverable": 1, "fact_campaign_influencer": 1, "fact_campaign_performance": 1, "fact_influencer_performance": 1, "influencer_identity_alias": 1}
+ROW_COUNTS_UNCHANGED=True
+POSTGRES_INTEGRATION_STATUS=PASS
+DATABASE_DROPPED=True

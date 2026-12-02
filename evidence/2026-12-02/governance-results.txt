@@ -1,0 +1,13 @@
+161 passed in 0.98s
+tests/test_identity_review_decision_gate.py::test_blank_decision_is_unresolved PASSED [  3%]
+tests/test_identity_review_decision_gate.py::test_merge_decision_requires_observed_handle_and_evidence PASSED [  6%]
+tests/test_identity_review_decision_gate.py::test_unobserved_resolved_handle_is_rejected PASSED [  9%]
+tests/test_identity_review_decision_gate.py::test_insufficient_evidence_stays_unresolved_without_handle_but_requires_reason PASSED [ 16%]
+tests/test_identity_corroboration.py::test_independent_exact_handle_can_prepare_human_confirmation_without_auto_resolution PASSED [ 22%]
+tests/test_pii_guard.py::test_phone_and_address_are_pii PASSED           [ 35%]
+tests/test_semantic_portfolio_evidence.py::test_synthetic_identity_example_keeps_ambiguous_identity_unpromoted PASSED [ 54%]
+tests/test_semantic_portfolio_evidence.py::test_matching_explanation_is_synthetic_traceable_and_leakage_guarded PASSED [ 58%]
+tests/test_temporal_reliability.py::test_watermark_ahead_of_source_is_blocking PASSED [ 70%]
+tests/test_temporal_reliability.py::test_safe_backfill_recovers_only_missing_key PASSED [ 83%]
+tests/test_temporal_reliability.py::test_backfill_upsert_rerun_is_idempotent PASSED [ 87%]
+============================= 31 passed in 0.16s ==============================

@@ -8,6 +8,10 @@
 
 ---
 
+## Verified synthetic lab evidence - 2 December 2026
+
+[Evidence register and limitations](evidence/EVIDENCE_REVIEW_20261202.md) | [PostgreSQL integration log capture](evidence/2026-12-02/postgres-integration-log-view.png) | [Governance regression log capture](evidence/2026-12-02/governance-regression-log-view.png). Fresh local regression: 161 passed. Isolated PostgreSQL 18.6 integration: first load SUCCESS, same-batch rerun SKIPPED, unchanged nine core row counts. No private workbook or production database used.
+
 ## What this project proves
 
 ```text
