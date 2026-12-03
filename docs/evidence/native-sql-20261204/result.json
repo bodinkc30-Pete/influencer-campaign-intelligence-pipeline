@@ -1,0 +1,29 @@
+{
+  "first_run": "whv1_20261203T180457271094Z_8e4439bccd89",
+  "replay_run": "whv1_skip_20261203T180459496640Z_8e4439bccd89",
+  "first_status": "SUCCESS",
+  "replay_status": "SKIPPED",
+  "before": {
+    "dim_influencer": 1,
+    "influencer_identity_alias": 1,
+    "dim_brand": 1,
+    "dim_campaign": 1,
+    "campaign_requirement": 1,
+    "fact_campaign_influencer": 1,
+    "fact_campaign_deliverable": 1,
+    "fact_influencer_performance": 1,
+    "fact_campaign_performance": 1
+  },
+  "after": {
+    "dim_influencer": 1,
+    "influencer_identity_alias": 1,
+    "dim_brand": 1,
+    "dim_campaign": 1,
+    "campaign_requirement": 1,
+    "fact_campaign_influencer": 1,
+    "fact_campaign_deliverable": 1,
+    "fact_influencer_performance": 1,
+    "fact_campaign_performance": 1
+  },
+  "fingerprint_match": true
+}
