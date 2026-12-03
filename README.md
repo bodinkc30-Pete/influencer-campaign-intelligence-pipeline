@@ -1435,3 +1435,13 @@ Build
 The final business story is:
 
 > Turn fragmented influencer data from multiple brands and campaigns into trusted Master Data with historical evidence, then use that governed history to support explainable influencer shortlisting while preserving Data Quality, lineage, security, and human review.
+
+## Evidence audit — 4 December 2026
+
+Nine public-safe fixture CSVs were loaded into PostgreSQL. The repeated load was skipped, fingerprint matched, core row counts were unchanged, and the temporary database was dropped.
+
+[Evidence register, execution scope and remaining gaps](docs/evidence/audit-20261204/EVIDENCE.md) | [Original CI run](https://github.com/bodinkc30-Pete/influencer-campaign-intelligence-pipeline/actions/runs/46863043277) | [Selected execution log](docs/evidence/audit-20261204/selected-execution-log.txt)
+
+![Actual GitHub Actions screenshot](docs/evidence/audit-20261204/ci-direct.png)
+
+The linked register distinguishes native UI screenshots, log-view captures, simulations and unverified production controls.

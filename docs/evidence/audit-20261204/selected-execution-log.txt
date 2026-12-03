@@ -1,0 +1,14 @@
+2026-12-02T10:38:30.7759571Z PUBLIC_SAFE_FIXTURE=True
+2026-12-02T10:38:30.7759977Z DATABASE_CREATED=True
+2026-12-02T10:38:30.7760478Z FIXTURE_CSV_COUNT=9
+2026-12-02T10:38:30.7760792Z FIRST_STATUS=SUCCESS
+2026-12-02T10:38:30.7761173Z FIRST_SKIPPED=False
+2026-12-02T10:38:30.7761477Z FIRST_SOURCE_ROWS=9
+2026-12-02T10:38:30.7762330Z CORE_COUNTS_BEFORE={"campaign_requirement": 1, "dim_brand": 1, "dim_campaign": 1, "dim_influencer": 1, "fact_campaign_deliverable": 1, "fact_campaign_influencer": 1, "fact_campaign_performance": 1, "fact_influencer_performance": 1, "influencer_identity_alias": 1}
+2026-12-02T10:38:30.7763361Z SECOND_STATUS=SKIPPED
+2026-12-02T10:38:30.7763608Z SECOND_SKIPPED=True
+2026-12-02T10:38:30.7763906Z FINGERPRINT_MATCH=True
+2026-12-02T10:38:30.7764756Z CORE_COUNTS_AFTER={"campaign_requirement": 1, "dim_brand": 1, "dim_campaign": 1, "dim_influencer": 1, "fact_campaign_deliverable": 1, "fact_campaign_influencer": 1, "fact_campaign_performance": 1, "fact_influencer_performance": 1, "influencer_identity_alias": 1}
+2026-12-02T10:38:30.7765796Z ROW_COUNTS_UNCHANGED=True
+2026-12-02T10:38:30.7766130Z POSTGRES_INTEGRATION_STATUS=PASS
+2026-12-02T10:38:30.7766455Z DATABASE_DROPPED=True
