@@ -1436,6 +1436,22 @@ The final business story is:
 
 > Turn fragmented influencer data from multiple brands and campaigns into trusted Master Data with historical evidence, then use that governed history to support explainable influencer shortlisting while preserving Data Quality, lineage, security, and human review.
 
+## Evidence audit — 4 December 2026
+
+Nine public-safe fixture CSVs were loaded into PostgreSQL. The repeated load was skipped, fingerprint matched, core row counts were unchanged, and the temporary database was dropped.
+
+[Evidence register, execution scope and remaining gaps](docs/evidence/audit-20261204/EVIDENCE.md) | [Original CI run](https://github.com/bodinkc30-Pete/influencer-campaign-intelligence-pipeline/actions/runs/46863043277) | [Selected execution log](docs/evidence/audit-20261204/selected-execution-log.txt)
+
+![Actual GitHub Actions screenshot](docs/evidence/audit-20261204/ci-direct.png)
+
+The linked register distinguishes native UI screenshots, log-view captures, simulations and unverified production controls.
+
+## Fresh native SQL evidence — 4 December 2026
+
+Fresh PostgreSQL 18.6 isolated localhost cluster using nine public-safe fictional CSVs from the existing integration fixture. First warehouse run SUCCESS, replay SKIPPED, fingerprints equal and all nine core table counts unchanged at one row per table. Actual psql displays the synthetic canonical handle and exact alias match, and nine core table names. The first cluster startup wrapper blocked on inherited stdout handles; that isolated cluster was stopped and the retry used redirected file handles. The successful temporary cluster was stopped. No existing PostgreSQL server or database was used. The identity match is a seeded integration example, not a comprehensive entity-resolution benchmark.
+
+[Native SQL captures, reproducibility, machine-readable results and boundaries](docs/evidence/native-sql-20261204/EVIDENCE.md).
+
 ## Engineering upgrade (2026-12-05)
 
 [Before/after evidence and PostgreSQL replay](evidence/engineering-upgrade-20261205/EVIDENCE.md).
