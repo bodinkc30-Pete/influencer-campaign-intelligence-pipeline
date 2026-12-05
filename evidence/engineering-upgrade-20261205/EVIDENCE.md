@@ -1,4 +1,4 @@
-﻿# P03 engineering upgrade — 5 December 2026
+# P03 engineering upgrade — 5 December 2026
 
 Baseline: 2a1f0b1. Isolated worktree and synthetic fixtures only. No company database, credentials or private workbooks accessed.
 
@@ -33,14 +33,14 @@ Use the existing integration harness against a disposable PostgreSQL instance on
 [Before tests](before-tests.txt) | [New contract failure](contract-failure.txt) | [Final tests](final-tests.txt) | [AST before fix](ast-parity.txt) | [PostgreSQL](postgres-replay.txt)
 
 ## SHA-256
-- after-lint.txt: a4443afdcfb6d7363adb285762515ccf7cf50473b1a05c20c1a50f6bed4d26b0
+- after-lint.txt: 82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18
 - after-log-view.png: 71cae671a15f7c7d7fc12996331a028f96508488f34aef23c544f27a61b3a33c
-- after-tests.txt: a4c253c5abd9a23ac4bdf412ab872d6a304ea12157232014e4ed232825cf7d03
-- ast-parity.txt: f70e5a702d3d3f654ade32a4800cef9a2390e325b87d56ab10bad69345233860
-- before-lint.txt: 1b6e4c9f7d2ff7c293cceb392d57ffd7f96a4dc20c703887f3e8600746393d8b
+- after-tests.txt: 311a6db65f65d88fb23d67483dfd58238aff03e093040b0d8b459223e01e47d8
+- ast-parity.txt: 6956f21b00b120c2de0555e4d5f8fbd62f68e9b489cd1f4e6faa080b87b1d69f
+- before-lint.txt: 0f5900560480ae634c148c5902e4fc7a37448a2872d29d4566740e7c3c7d9f62
 - before-log-view.png: 12c7bdad14f620252b3de23554cea4058b9382f001051b812c5f343c9d9a6d72
-- before-tests.txt: ebabc5c3d59e26c0460aac5582b4d92a59868a5406f930b8520ffdf41c1d811e
-- contract-failure.txt: 96a3cb45cc6cd6d9adfd016d30e5e9288f0a7639c06d89c94a1d8bcc13ef142f
-- final-tests.txt: 7544d18bd28bce1e3172c6594370f5cc80b3dc4f75bfe431a0d8759d82c212b1
+- before-tests.txt: 61335b622b2f05b0807874a67a2b49ef6f4222431efccca8eda0e93b896dbbcd
+- contract-failure.txt: acaf2eb94f8cbbac630b51330f0d19f3316bd5566b2d4352074400ec30a31608
+- final-tests.txt: 87aee308cce35c6cca5a3ca59c9b8ef5920339f9b3065f5f3fa39dfede3b2ff0
 - postgres-log-view.png: 353ef068b55b9076d7aa1ddccc7ccd77033ba45aef45cc53b729f4850d8719ee
-- postgres-replay.txt: c065153d7c919463e566938535e7cc5ce3e789b9ebd9cc6ee7d4eadfb6ceb92e
+- postgres-replay.txt: 120f8d45a55cf4cd05d1f09e23ca3d966c0c548d152bfedb27426c713c273487
