@@ -61,7 +61,9 @@ def _candidate_score(row: list[object | None], signals: dict[str, int]) -> tuple
     return score, hits
 
 
-def find_candidate_header_rows(preview_rows: list[list[object | None]], rules: dict) -> list[tuple[int, int, list[str]]]:
+def find_candidate_header_rows(
+    preview_rows: list[list[object | None]], rules: dict
+) -> list[tuple[int, int, list[str]]]:
     config = rules["candidate_header"]
     min_score = int(config["min_score"])
     signals = config["signals"]

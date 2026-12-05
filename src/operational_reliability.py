@@ -298,7 +298,13 @@ def execute_with_retry(
 
     attempts: list[RetryAttempt] = []
     for attempt in range(1, max_attempts + 1):
-        backoff = 0.0 if attempt == 1 else float(backoff_seconds[min(attempt - 2, len(backoff_seconds) - 1)]) if backoff_seconds else 0.0
+        backoff = (
+            0.0
+            if attempt == 1
+            else float(backoff_seconds[min(attempt - 2, len(backoff_seconds) - 1)])
+            if backoff_seconds
+            else 0.0
+        )
         try:
             result = operation()
             attempts.append(RetryAttempt(run_id, attempt, "SUCCESS", "", "", backoff))

@@ -235,13 +235,17 @@ def _suppress_pii(value: object | None) -> tuple[str, bool]:
     return text, False
 
 
-def detect_sections(rows: list[list[object | None]], classifier_rules: dict) -> list[CandidateSection]:
+def detect_sections(
+    rows: list[list[object | None]], classifier_rules: dict
+) -> list[CandidateSection]:
     matches = find_candidate_header_rows(rows, classifier_rules)
     candidate_header_rows = [item[0] for item in matches]
     structural_headers = sorted(set(_structural_header_rows(rows) + candidate_header_rows))
     sections: list[CandidateSection] = []
     for header_row in candidate_header_rows:
-        later_boundaries = [row_number for row_number in structural_headers if row_number > header_row]
+        later_boundaries = [
+            row_number for row_number in structural_headers if row_number > header_row
+        ]
         end_row = (min(later_boundaries) - 1) if later_boundaries else len(rows)
         sections.append(
             CandidateSection(
@@ -255,10 +259,7 @@ def detect_sections(rows: list[list[object | None]], classifier_rules: dict) -> 
 
 
 def _field_indices(header: list[object | None], contract: dict) -> dict[str, list[int]]:
-    return {
-        field: _matching_columns(header, terms)
-        for field, terms in contract["fields"].items()
-    }
+    return {field: _matching_columns(header, terms) for field, terms in contract["fields"].items()}
 
 
 def _pii_indices(header: list[object | None], contract: dict) -> list[int]:
@@ -288,8 +289,8 @@ def adapt_candidate_sheet(
 
         for row_number in range(section.header_row + 1, section.end_row + 1):
             row = rows[row_number - 1]
-            primary_raw, secondary_raw, raw_identity_values, normalized_handles = identity_observation(
-                section.header, row, contract
+            primary_raw, secondary_raw, raw_identity_values, normalized_handles = (
+                identity_observation(section.header, row, contract)
             )
             if not raw_identity_values:
                 continue
@@ -363,10 +364,16 @@ def adapt_candidate_sheet(
                 "DQ_IDENTITY_CONFLICT",
                 "DQ_PII_GUARD_SUPPRESSED",
             }
-            dq_status = "ERROR" if any(code in error_codes for code in dq_codes) else ("WARN" if dq_codes else "PASS")
+            dq_status = (
+                "ERROR"
+                if any(code in error_codes for code in dq_codes)
+                else ("WARN" if dq_codes else "PASS")
+            )
 
             pii_present = any(index < len(row) and _nonempty(row[index]) for index in pii_indices)
-            canonical_handle_candidate = normalized_handles[0] if len(normalized_handles) == 1 else ""
+            canonical_handle_candidate = (
+                normalized_handles[0] if len(normalized_handles) == 1 else ""
+            )
 
             record: dict[str, object] = {
                 "source_filename": source_filename,
@@ -379,7 +386,11 @@ def adapt_candidate_sheet(
                 "normalized_handle_candidates": ";".join(normalized_handles),
                 "canonical_handle_candidate": canonical_handle_candidate,
                 "follower_raw": _safe_text(follower_raw),
-                "follower_normalized": "" if follower is None else int(follower) if follower.is_integer() else follower,
+                "follower_normalized": ""
+                if follower is None
+                else int(follower)
+                if follower.is_integer()
+                else follower,
                 "engagement_raw": _safe_text(engagement_raw),
                 "engagement_normalized": "" if engagement is None else engagement,
                 "budget_raw": _safe_text(budget_raw),
@@ -396,7 +407,9 @@ def adapt_candidate_sheet(
                 "pet_type_raw": safe_pet_raw,
                 "pii_present": pii_present,
                 "pii_guard_triggered": pii_guard_triggered,
-                "pii_headers_present": _pii_headers(section.header, pii_indices) if pii_present else "",
+                "pii_headers_present": _pii_headers(section.header, pii_indices)
+                if pii_present
+                else "",
                 "dq_status": dq_status,
                 "dq_codes": ";".join(dq_codes),
             }

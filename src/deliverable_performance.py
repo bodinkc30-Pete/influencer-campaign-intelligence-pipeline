@@ -136,18 +136,54 @@ def map_headers(row: list[object | None]) -> dict[str, int]:
 
 def is_influencer_header(row: list[object | None]) -> bool:
     h = map_headers(row)
-    return "identity" in h and len(set(h) & {"post_url", "posted_date", "gencode", "views", "likes", "product", "confirmed"}) >= 2
+    return (
+        "identity" in h
+        and len(
+            set(h)
+            & {"post_url", "posted_date", "gencode", "views", "likes", "product", "confirmed"}
+        )
+        >= 2
+    )
 
 
 def is_performance_header(row: list[object | None]) -> bool:
     h = map_headers(row)
-    return len(set(h) & {"sales", "orders", "traffic", "viewers", "views", "revenue", "gmv", "roi", "roas", "cost", "impressions"}) >= 3
+    return (
+        len(
+            set(h)
+            & {
+                "sales",
+                "orders",
+                "traffic",
+                "viewers",
+                "views",
+                "revenue",
+                "gmv",
+                "roi",
+                "roas",
+                "cost",
+                "impressions",
+            }
+        )
+        >= 3
+    )
 
 
 def nearest_section_label(rows: list[list[object | None]], row_index_1based: int) -> str:
     labels: list[str] = []
     period_label = ""
-    period_tokens = ("ตุลาคม", "พฤศจิกายน", "ธันวาคม", "oct", "nov", "dec", "เดือน 1", "เดือน 2", "เดือน 3", "เดือน 4")
+    period_tokens = (
+        "ตุลาคม",
+        "พฤศจิกายน",
+        "ธันวาคม",
+        "oct",
+        "nov",
+        "dec",
+        "เดือน 1",
+        "เดือน 2",
+        "เดือน 3",
+        "เดือน 4",
+    )
     for pos in range(row_index_1based - 2, max(-1, row_index_1based - 70), -1):
         if pos < 0:
             break
@@ -167,6 +203,7 @@ def nearest_section_label(rows: list[list[object | None]], row_index_1based: int
         if label not in parts:
             parts.append(label)
     return " || ".join(parts)
+
 
 def get_value(row: list[object | None], headers: dict[str, int], key: str) -> object | None:
     idx = headers.get(key)

@@ -68,7 +68,9 @@ def build_queue(rows: list[dict[str, str]]) -> list[dict[str, object]]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build deterministic manual identity review queue from quarantined rows.")
+    parser = argparse.ArgumentParser(
+        description="Build deterministic manual identity review queue from quarantined rows."
+    )
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()

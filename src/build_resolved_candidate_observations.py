@@ -48,7 +48,9 @@ def build_resolved_rows(
     aliases: list[dict[str, str]],
 ) -> tuple[list[dict[str, object]], list[dict[str, str]], dict[str, int]]:
     reviewed_promoted, remaining, _ = split_reviewed_quarantine(quarantine, decisions)
-    resolved: list[dict[str, object]] = [dict(row) for row in accepted] + [dict(row) for row in reviewed_promoted]
+    resolved: list[dict[str, object]] = [dict(row) for row in accepted] + [
+        dict(row) for row in reviewed_promoted
+    ]
     hash_to_influencer = alias_hash_map(aliases)
     missing: list[str] = []
     for row in resolved:
@@ -61,7 +63,9 @@ def build_resolved_rows(
         row.setdefault("identity_review_id", "")
         row.setdefault("identity_review_decision", "")
     if missing:
-        raise ValueError(f"resolved observations missing Golden Master alias mapping: {len(missing)}")
+        raise ValueError(
+            f"resolved observations missing Golden Master alias mapping: {len(missing)}"
+        )
     source_hashes = [str(row.get("source_row_hash", "")) for row in resolved]
     if len(source_hashes) != len(set(source_hashes)):
         raise ValueError("duplicate source_row_hash in resolved candidate observations")
@@ -75,7 +79,9 @@ def build_resolved_rows(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build Golden-Master-linked candidate observations after governed identity review.")
+    parser = argparse.ArgumentParser(
+        description="Build Golden-Master-linked candidate observations after governed identity review."
+    )
     parser.add_argument("--accepted", required=True, type=Path)
     parser.add_argument("--quarantine", required=True, type=Path)
     parser.add_argument("--decisions", required=True, type=Path)

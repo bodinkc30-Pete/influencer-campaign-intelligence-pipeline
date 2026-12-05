@@ -1,0 +1,13 @@
+...F.....                                                                [100%]
+================================== FAILURES ===================================
+___________________ test_missing_review_provenance_rejected ___________________
+
+    def test_missing_review_provenance_rejected():
+>       with pytest.raises(ValueError, match="no review provenance"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ValueError
+
+tests\test_engineering_contracts.py:41: Failed
+=========================== short test summary info ===========================
+FAILED tests/test_engineering_contracts.py::test_missing_review_provenance_rejected
+1 failed, 8 passed in 0.09s

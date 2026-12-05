@@ -110,7 +110,11 @@ def quote_psql_literal(path: Path) -> str:
 
 
 def validate_load_dir(load_dir: Path) -> None:
-    missing = [str(load_dir / f"{table}.csv") for table in LOAD_ORDER if not (load_dir / f"{table}.csv").is_file()]
+    missing = [
+        str(load_dir / f"{table}.csv")
+        for table in LOAD_ORDER
+        if not (load_dir / f"{table}.csv").is_file()
+    ]
     if missing:
         raise FileNotFoundError("Missing load-ready CSV files: " + ", ".join(missing))
 
@@ -176,10 +180,14 @@ def build_copy_script(load_dir: Path) -> str:
 
 def _connection_args(connection: WarehouseConnection) -> list[str]:
     return [
-        "-h", connection.host,
-        "-p", str(connection.port),
-        "-U", connection.user,
-        "-d", connection.database,
+        "-h",
+        connection.host,
+        "-p",
+        str(connection.port),
+        "-U",
+        connection.user,
+        "-d",
+        connection.database,
     ]
 
 
@@ -228,12 +236,14 @@ def _single_value(result: PsqlResult) -> str:
 
 
 def _record_step(result: WarehouseRunResult, name: str, psql_result: PsqlResult) -> None:
-    result.steps.append({
-        "step": name,
-        "returncode": psql_result.returncode,
-        "stdout": psql_result.stdout,
-        "stderr": psql_result.stderr,
-    })
+    result.steps.append(
+        {
+            "step": name,
+            "returncode": psql_result.returncode,
+            "stdout": psql_result.stdout,
+            "stderr": psql_result.stderr,
+        }
+    )
 
 
 def _execute_step(
@@ -256,7 +266,8 @@ def _execute_step(
     _record_step(result, name, psql_result)
     if psql_result.returncode != 0:
         raise RuntimeError(
-            f"{name} failed: " + (psql_result.stderr.strip() or psql_result.stdout.strip() or "unknown psql error")
+            f"{name} failed: "
+            + (psql_result.stderr.strip() or psql_result.stdout.strip() or "unknown psql error")
         )
     return psql_result
 
@@ -581,13 +592,23 @@ def execute_warehouse(
         _execute_step(result, name, psql, connection, sql_file=sql_dir / filename)
 
     same = _execute_step(
-        result, "same_batch_check", psql, connection,
-        sql_text=_same_batch_sql(fingerprint), tuples_only=True,
+        result,
+        "same_batch_check",
+        psql,
+        connection,
+        sql_text=_same_batch_sql(fingerprint),
+        tuples_only=True,
     )
     if _single_value(same) == "1":
         run_id = _make_run_id(fingerprint, skipped=True)
         result.run_id = run_id
-        _execute_step(result, "record_skipped_run", psql, connection, sql_text=_skip_sql(run_id, fingerprint, source_rows))
+        _execute_step(
+            result,
+            "record_skipped_run",
+            psql,
+            connection,
+            sql_text=_skip_sql(run_id, fingerprint, source_rows),
+        )
         result.status = "SKIPPED"
         result.skipped = True
         return result
@@ -596,33 +617,75 @@ def execute_warehouse(
     result.run_id = run_id
     current_stage = "PRE_LOAD"
     try:
-        _execute_step(result, "start_run", psql, connection, sql_text=_start_run_sql(run_id, fingerprint, source_rows))
+        _execute_step(
+            result,
+            "start_run",
+            psql,
+            connection,
+            sql_text=_start_run_sql(run_id, fingerprint, source_rows),
+        )
 
-        _execute_step(result, "stage_to_staging_load", psql, connection,
-                      sql_text=_transition_sql(run_id, "PRE_LOAD", "STAGING_LOAD"))
+        _execute_step(
+            result,
+            "stage_to_staging_load",
+            psql,
+            connection,
+            sql_text=_transition_sql(run_id, "PRE_LOAD", "STAGING_LOAD"),
+        )
         current_stage = "STAGING_LOAD"
 
-        _execute_step(result, "copy_to_staging", psql, connection, sql_text=build_copy_script(load_dir))
+        _execute_step(
+            result, "copy_to_staging", psql, connection, sql_text=build_copy_script(load_dir)
+        )
         staging_check = _execute_step(
-            result, "staging_reconciliation", psql, connection,
-            sql_text=_staging_reconciliation_sql(counts), tuples_only=True,
+            result,
+            "staging_reconciliation",
+            psql,
+            connection,
+            sql_text=_staging_reconciliation_sql(counts),
+            tuples_only=True,
         )
         if _single_value(staging_check) != "0":
-            raise RuntimeError("staging_reconciliation failed: one or more staging row counts differ from CSV source rows")
+            raise RuntimeError(
+                "staging_reconciliation failed: one or more staging row counts differ from CSV source rows"
+            )
 
-        _execute_step(result, "stage_to_core_upsert", psql, connection,
-                      sql_text=_transition_sql(run_id, "STAGING_LOAD", "CORE_UPSERT"))
+        _execute_step(
+            result,
+            "stage_to_core_upsert",
+            psql,
+            connection,
+            sql_text=_transition_sql(run_id, "STAGING_LOAD", "CORE_UPSERT"),
+        )
         current_stage = "CORE_UPSERT"
-        _execute_step(result, "incremental_upserts", psql, connection, sql_file=sql_dir / "004_incremental_upserts.sql")
-        _execute_step(result, "mart_views", psql, connection, sql_file=sql_dir / "006_mart_views.sql")
+        _execute_step(
+            result,
+            "incremental_upserts",
+            psql,
+            connection,
+            sql_file=sql_dir / "004_incremental_upserts.sql",
+        )
+        _execute_step(
+            result, "mart_views", psql, connection, sql_file=sql_dir / "006_mart_views.sql"
+        )
 
-        _execute_step(result, "stage_to_reconciliation", psql, connection,
-                      sql_text=_transition_sql(run_id, "CORE_UPSERT", "RECONCILIATION"))
+        _execute_step(
+            result,
+            "stage_to_reconciliation",
+            psql,
+            connection,
+            sql_text=_transition_sql(run_id, "CORE_UPSERT", "RECONCILIATION"),
+        )
         current_stage = "RECONCILIATION"
-        _execute_step(result, "dq_evidence", psql, connection, sql_text=_dq_sql(run_id, source_rows))
+        _execute_step(
+            result, "dq_evidence", psql, connection, sql_text=_dq_sql(run_id, source_rows)
+        )
 
         dq_summary = _execute_step(
-            result, "dq_summary", psql, connection,
+            result,
+            "dq_summary",
+            psql,
+            connection,
             sql_text=(
                 "SELECT count(*)::text || '|' || "
                 "count(*) FILTER (WHERE status='PASS')::text || '|' || "
@@ -633,13 +696,24 @@ def execute_warehouse(
         )
         summary = _single_value(dq_summary).split("|")
         if summary != ["8", "8", "0"]:
-            raise RuntimeError(f"data-quality gate failed: expected 8|8|0 but got {'|'.join(summary)}")
+            raise RuntimeError(
+                f"data-quality gate failed: expected 8|8|0 but got {'|'.join(summary)}"
+            )
 
-        _execute_step(result, "finalize_success", psql, connection,
-                      sql_text=_finalize_sql(run_id, fingerprint, source_rows, 8))
+        _execute_step(
+            result,
+            "finalize_success",
+            psql,
+            connection,
+            sql_text=_finalize_sql(run_id, fingerprint, source_rows, 8),
+        )
         verify = _execute_step(
-            result, "verify_success_state", psql, connection,
-            sql_text=_verify_final_sql(run_id, fingerprint), tuples_only=True,
+            result,
+            "verify_success_state",
+            psql,
+            connection,
+            sql_text=_verify_final_sql(run_id, fingerprint),
+            tuples_only=True,
         )
         if _single_value(verify) != "1":
             raise RuntimeError("final success/incremental-state verification failed")

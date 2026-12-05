@@ -82,8 +82,21 @@ def test_backfill_upsert_rerun_is_idempotent() -> None:
 
 def test_temporal_slo_detects_freshness_breach() -> None:
     events = evaluate_temporal_slo(
-        {"run_id": "r1", "as_of_date": "2026-06-26", "latest_loaded_event_date": "2026-06-20", "watermark_date": "2026-06-25", "expected_rows": 100, "loaded_rows": 100},
-        {"max_freshness_lag_days": 2, "critical_freshness_lag_days": 4, "min_completeness_ratio": 0.99, "critical_completeness_ratio": 0.98, "max_watermark_lag_days": 2},
+        {
+            "run_id": "r1",
+            "as_of_date": "2026-06-26",
+            "latest_loaded_event_date": "2026-06-20",
+            "watermark_date": "2026-06-25",
+            "expected_rows": 100,
+            "loaded_rows": 100,
+        },
+        {
+            "max_freshness_lag_days": 2,
+            "critical_freshness_lag_days": 4,
+            "min_completeness_ratio": 0.99,
+            "critical_completeness_ratio": 0.98,
+            "max_watermark_lag_days": 2,
+        },
     )
     event = next(e for e in events if e.code == "FRESHNESS_SLO_BREACH")
     assert event.severity == "CRITICAL"
@@ -91,8 +104,21 @@ def test_temporal_slo_detects_freshness_breach() -> None:
 
 def test_temporal_slo_detects_completeness_breach() -> None:
     events = evaluate_temporal_slo(
-        {"run_id": "r1", "as_of_date": "2026-06-26", "latest_loaded_event_date": "2026-06-25", "watermark_date": "2026-06-25", "expected_rows": 100, "loaded_rows": 95},
-        {"max_freshness_lag_days": 2, "critical_freshness_lag_days": 4, "min_completeness_ratio": 0.99, "critical_completeness_ratio": 0.98, "max_watermark_lag_days": 2},
+        {
+            "run_id": "r1",
+            "as_of_date": "2026-06-26",
+            "latest_loaded_event_date": "2026-06-25",
+            "watermark_date": "2026-06-25",
+            "expected_rows": 100,
+            "loaded_rows": 95,
+        },
+        {
+            "max_freshness_lag_days": 2,
+            "critical_freshness_lag_days": 4,
+            "min_completeness_ratio": 0.99,
+            "critical_completeness_ratio": 0.98,
+            "max_watermark_lag_days": 2,
+        },
     )
     event = next(e for e in events if e.code == "COMPLETENESS_SLO_BREACH")
     assert event.severity == "CRITICAL"
@@ -100,17 +126,51 @@ def test_temporal_slo_detects_completeness_breach() -> None:
 
 def test_clean_temporal_slo_has_no_events() -> None:
     events = evaluate_temporal_slo(
-        {"run_id": "r1", "as_of_date": "2026-06-26", "latest_loaded_event_date": "2026-06-25", "watermark_date": "2026-06-25", "expected_rows": 100, "loaded_rows": 100},
-        {"max_freshness_lag_days": 2, "critical_freshness_lag_days": 4, "min_completeness_ratio": 0.99, "critical_completeness_ratio": 0.98, "max_watermark_lag_days": 2},
+        {
+            "run_id": "r1",
+            "as_of_date": "2026-06-26",
+            "latest_loaded_event_date": "2026-06-25",
+            "watermark_date": "2026-06-25",
+            "expected_rows": 100,
+            "loaded_rows": 100,
+        },
+        {
+            "max_freshness_lag_days": 2,
+            "critical_freshness_lag_days": 4,
+            "min_completeness_ratio": 0.99,
+            "critical_completeness_ratio": 0.98,
+            "max_watermark_lag_days": 2,
+        },
     )
     assert events == []
 
 
 def test_critical_alert_is_escalated() -> None:
     events = evaluate_temporal_slo(
-        {"run_id": "r1", "as_of_date": "2026-06-26", "latest_loaded_event_date": "2026-06-20", "watermark_date": "2026-06-18", "expected_rows": 100, "loaded_rows": 95},
-        {"max_freshness_lag_days": 2, "critical_freshness_lag_days": 4, "min_completeness_ratio": 0.99, "critical_completeness_ratio": 0.98, "max_watermark_lag_days": 2},
+        {
+            "run_id": "r1",
+            "as_of_date": "2026-06-26",
+            "latest_loaded_event_date": "2026-06-20",
+            "watermark_date": "2026-06-18",
+            "expected_rows": 100,
+            "loaded_rows": 95,
+        },
+        {
+            "max_freshness_lag_days": 2,
+            "critical_freshness_lag_days": 4,
+            "min_completeness_ratio": 0.99,
+            "critical_completeness_ratio": 0.98,
+            "max_watermark_lag_days": 2,
+        },
     )
-    alerts = alerts_with_escalation(events, {"primary_channel": "p", "secondary_channel": "s", "escalate_after_minutes": 30, "escalate_severities": ["CRITICAL"]})
+    alerts = alerts_with_escalation(
+        events,
+        {
+            "primary_channel": "p",
+            "secondary_channel": "s",
+            "escalate_after_minutes": 30,
+            "escalate_severities": ["CRITICAL"],
+        },
+    )
     assert any(a["escalation_level"] == "ESCALATED" for a in alerts)
     assert all(a["delivery_status"].startswith("SIMULATED") for a in alerts)

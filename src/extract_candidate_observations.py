@@ -69,10 +69,7 @@ def main() -> int:
 
     dq_counts = Counter(str(row["dq_status"]) for row in all_rows)
     dq_code_counts = Counter(
-        code
-        for row in all_rows
-        for code in str(row["dq_codes"]).split(";")
-        if code
+        code for row in all_rows for code in str(row["dq_codes"]).split(";") if code
     )
     gate_status = "FAIL" if quarantined_rows else ("WARN" if dq_counts.get("WARN", 0) else "PASS")
     summary = {

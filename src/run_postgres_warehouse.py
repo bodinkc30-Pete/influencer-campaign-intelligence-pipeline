@@ -64,7 +64,9 @@ def main() -> int:
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.evidence_json:
         args.evidence_json.parent.mkdir(parents=True, exist_ok=True)
-        args.evidence_json.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        args.evidence_json.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
     return 0 if result.status in {"SUCCESS", "SKIPPED"} else 2
 
 

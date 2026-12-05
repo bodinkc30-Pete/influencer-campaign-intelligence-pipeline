@@ -83,7 +83,9 @@ def test_result_template_waits_for_human_decision():
 
 
 def test_result_template_waits_for_campaign_result_after_selection():
-    review = completed_review(build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)]))
+    review = completed_review(
+        build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)])
+    )
     results = build_campaign_result_template(review)
     selected = next(row for row in results if row["influencer_id"] == "inf_1")
     rejected = next(row for row in results if row["influencer_id"] == "inf_3")
@@ -92,14 +94,16 @@ def test_result_template_waits_for_campaign_result_after_selection():
 
 
 def test_result_validation_rejects_evidence_for_non_selected_candidate():
-    rows = [{
-        "influencer_id": "inf_2",
-        "human_decision": "rejected",
-        "execution_status": "completed",
-        "result_observed_at": "2026-09-30",
-        "business_success": "yes",
-        "content_posted": "yes",
-    }]
+    rows = [
+        {
+            "influencer_id": "inf_2",
+            "human_decision": "rejected",
+            "execution_status": "completed",
+            "result_observed_at": "2026-09-30",
+            "business_success": "yes",
+            "content_posted": "yes",
+        }
+    ]
     errors = validate_campaign_result_rows(rows, selected_influencer_ids={"inf_1"})
     assert any("non-selected" in error for error in errors)
 
@@ -113,21 +117,32 @@ def test_readiness_is_false_when_human_decisions_are_pending():
 
 
 def test_readiness_is_false_without_success_definition():
-    review = completed_review(build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)]))
+    review = completed_review(
+        build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)])
+    )
     results = completed_results(review)
     status = feedback_readiness(review, results, success_definition_present=False)
     assert not status.evaluation_ready
 
 
 def test_completed_selected_results_validate():
-    review = completed_review(build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)]))
+    review = completed_review(
+        build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)])
+    )
     results = completed_results(review)
     selected = {row["influencer_id"] for row in review if row["human_decision"] == "selected"}
-    assert validate_campaign_result_rows(results, selected_influencer_ids=selected, require_selected_results_complete=True) == []
+    assert (
+        validate_campaign_result_rows(
+            results, selected_influencer_ids=selected, require_selected_results_complete=True
+        )
+        == []
+    )
 
 
 def test_observational_evaluation_never_claims_counterfactual_accuracy():
-    review = completed_review(build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)]))
+    review = completed_review(
+        build_human_review_queue([shortlist_row(1), shortlist_row(2), shortlist_row(3)])
+    )
     results = completed_results(review)
     metrics = evaluate_observational_feedback(
         review,

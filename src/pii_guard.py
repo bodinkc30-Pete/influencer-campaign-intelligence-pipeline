@@ -29,7 +29,9 @@ def looks_like_pii(value: object | None) -> bool:
     lower = text.casefold()
     if "ที่อยู่" in lower and any(ch.isdigit() for ch in text):
         return True
-    if ("เบอร์โทร" in lower or "โทร:" in lower or "โทร :" in lower or "tel:" in lower) and len(compact_phone) >= 9:
+    if ("เบอร์โทร" in lower or "โทร:" in lower or "โทร :" in lower or "tel:" in lower) and len(
+        compact_phone
+    ) >= 9:
         return True
 
     marker_hits = sum(marker in text for marker in _ADDRESS_MARKERS)

@@ -89,7 +89,7 @@ def _cell_value(cell: ET.Element, shared_strings: list[str]) -> object | None:
     if cell_type == "s":
         try:
             return shared_strings[int(raw)]
-        except (ValueError, IndexError):
+        except ValueError, IndexError:
             return raw
     if cell_type == "b":
         return raw == "1"
@@ -132,7 +132,9 @@ def _preview_sheet(
 
     for row in sheet_data.findall(f"{{{MAIN_NS}}}row"):
         row_number = int(row.attrib.get("r", "0"))
-        preview_values: list[object | None] | None = [None] * max_cols if 0 < row_number <= max_rows else None
+        preview_values: list[object | None] | None = (
+            [None] * max_cols if 0 < row_number <= max_rows else None
+        )
 
         for cell in row.findall(f"{{{MAIN_NS}}}c"):
             ref = cell.attrib.get("r", "A1")
@@ -158,7 +160,9 @@ def probe_workbook(path: Path, max_rows: int = 20, max_cols: int = 25) -> list[S
         shared = _shared_strings(archive)
         result: list[SheetProbe] = []
         for sheet_name, xml_path in _workbook_sheet_paths(archive):
-            dimension, rows = _preview_sheet(archive, xml_path, shared, max_rows=max_rows, max_cols=max_cols)
+            dimension, rows = _preview_sheet(
+                archive, xml_path, shared, max_rows=max_rows, max_cols=max_cols
+            )
             result.append(
                 SheetProbe(
                     sheet_name=sheet_name,

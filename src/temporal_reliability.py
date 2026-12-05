@@ -261,44 +261,52 @@ def evaluate_temporal_slo(run: dict, thresholds: dict) -> list[TemporalMonitorin
 
     events: list[TemporalMonitoringEvent] = []
     max_freshness = int(thresholds.get("max_freshness_lag_days", 0) or 0)
-    critical_freshness = int(thresholds.get("critical_freshness_lag_days", max_freshness) or max_freshness)
+    critical_freshness = int(
+        thresholds.get("critical_freshness_lag_days", max_freshness) or max_freshness
+    )
     if freshness_lag_days > max_freshness:
         severity = "CRITICAL" if freshness_lag_days > critical_freshness else "WARN"
-        events.append(TemporalMonitoringEvent(
-            run_id,
-            severity,
-            "FRESHNESS_SLO_BREACH",
-            "freshness_lag_days",
-            str(freshness_lag_days),
-            str(max_freshness),
-            f"latest_loaded_event_date={latest_event.isoformat()} as_of={as_of.isoformat()}",
-        ))
+        events.append(
+            TemporalMonitoringEvent(
+                run_id,
+                severity,
+                "FRESHNESS_SLO_BREACH",
+                "freshness_lag_days",
+                str(freshness_lag_days),
+                str(max_freshness),
+                f"latest_loaded_event_date={latest_event.isoformat()} as_of={as_of.isoformat()}",
+            )
+        )
 
     min_completeness = float(thresholds.get("min_completeness_ratio", 1.0))
     critical_completeness = float(thresholds.get("critical_completeness_ratio", min_completeness))
     if completeness_ratio < min_completeness:
         severity = "CRITICAL" if completeness_ratio < critical_completeness else "WARN"
-        events.append(TemporalMonitoringEvent(
-            run_id,
-            severity,
-            "COMPLETENESS_SLO_BREACH",
-            "completeness_ratio",
-            f"{completeness_ratio:.6f}",
-            f"{min_completeness:.6f}",
-            f"loaded_rows={loaded_rows} expected_rows={expected_rows}",
-        ))
+        events.append(
+            TemporalMonitoringEvent(
+                run_id,
+                severity,
+                "COMPLETENESS_SLO_BREACH",
+                "completeness_ratio",
+                f"{completeness_ratio:.6f}",
+                f"{min_completeness:.6f}",
+                f"loaded_rows={loaded_rows} expected_rows={expected_rows}",
+            )
+        )
 
     max_watermark_lag = int(thresholds.get("max_watermark_lag_days", 0) or 0)
     if watermark_lag_days > max_watermark_lag:
-        events.append(TemporalMonitoringEvent(
-            run_id,
-            "WARN",
-            "WATERMARK_LAG_HIGH",
-            "watermark_lag_days",
-            str(watermark_lag_days),
-            str(max_watermark_lag),
-            f"watermark_date={watermark.isoformat()} as_of={as_of.isoformat()}",
-        ))
+        events.append(
+            TemporalMonitoringEvent(
+                run_id,
+                "WARN",
+                "WATERMARK_LAG_HIGH",
+                "watermark_lag_days",
+                str(watermark_lag_days),
+                str(max_watermark_lag),
+                f"watermark_date={watermark.isoformat()} as_of={as_of.isoformat()}",
+            )
+        )
 
     return events
 
@@ -311,29 +319,33 @@ def alerts_with_escalation(events: Sequence[TemporalMonitoringEvent], policy: di
 
     alerts: list[dict] = []
     for index, event in enumerate(events, start=1):
-        alerts.append({
-            "alert_id": f"ALT-{event.run_id}-{index:02d}-P",
-            "run_id": event.run_id,
-            "severity": event.severity,
-            "alert_code": event.code,
-            "channel": primary_channel,
-            "escalation_level": "PRIMARY",
-            "escalate_after_minutes": "",
-            "delivery_status": "SIMULATED_DELIVERED",
-            "message": event.evidence,
-        })
-        if event.severity.upper() in escalate_severities:
-            alerts.append({
-                "alert_id": f"ALT-{event.run_id}-{index:02d}-E",
+        alerts.append(
+            {
+                "alert_id": f"ALT-{event.run_id}-{index:02d}-P",
                 "run_id": event.run_id,
                 "severity": event.severity,
                 "alert_code": event.code,
-                "channel": secondary_channel,
-                "escalation_level": "ESCALATED",
-                "escalate_after_minutes": escalate_after_minutes,
-                "delivery_status": "SIMULATED_ESCALATED",
-                "message": f"unresolved {event.code} escalated after {escalate_after_minutes} minutes in controlled lab",
-            })
+                "channel": primary_channel,
+                "escalation_level": "PRIMARY",
+                "escalate_after_minutes": "",
+                "delivery_status": "SIMULATED_DELIVERED",
+                "message": event.evidence,
+            }
+        )
+        if event.severity.upper() in escalate_severities:
+            alerts.append(
+                {
+                    "alert_id": f"ALT-{event.run_id}-{index:02d}-E",
+                    "run_id": event.run_id,
+                    "severity": event.severity,
+                    "alert_code": event.code,
+                    "channel": secondary_channel,
+                    "escalation_level": "ESCALATED",
+                    "escalate_after_minutes": escalate_after_minutes,
+                    "delivery_status": "SIMULATED_ESCALATED",
+                    "message": f"unresolved {event.code} escalated after {escalate_after_minutes} minutes in controlled lab",
+                }
+            )
     return alerts
 
 

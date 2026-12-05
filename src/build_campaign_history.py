@@ -12,8 +12,16 @@ from typing import Iterable
 from src.xlsx_probe import read_sheet_rows
 
 FORBIDDEN_OUTPUT_FIELDS = {
-    "address", "shipping_address", "phone", "phone_number", "tracking", "tracking_number",
-    "ที่อยู่", "ที่อยู่จัดส่ง", "เบอร์โทร", "เลขพัสดุ",
+    "address",
+    "shipping_address",
+    "phone",
+    "phone_number",
+    "tracking",
+    "tracking_number",
+    "ที่อยู่",
+    "ที่อยู่จัดส่ง",
+    "เบอร์โทร",
+    "เลขพัสดุ",
 }
 
 REQUIREMENT_LABELS = {
@@ -37,9 +45,13 @@ def write_csv(rows: list[dict[str, object]], path: Path, fields: list[str] | Non
         raise ValueError(f"cannot write empty output: {path}")
     if fields is None:
         fields = list(rows[0].keys())
-    forbidden = {field.casefold() for field in fields} & {field.casefold() for field in FORBIDDEN_OUTPUT_FIELDS}
+    forbidden = {field.casefold() for field in fields} & {
+        field.casefold() for field in FORBIDDEN_OUTPUT_FIELDS
+    }
     if forbidden:
-        raise ValueError(f"PII fields are forbidden from campaign history outputs: {sorted(forbidden)}")
+        raise ValueError(
+            f"PII fields are forbidden from campaign history outputs: {sorted(forbidden)}"
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as file_obj:
         writer = csv.DictWriter(file_obj, fieldnames=fields)
@@ -127,8 +139,18 @@ def select_primary_budget(budgets: list[dict[str, object]]) -> tuple[float | str
     precedence = {"influencer_tiktok": 0, "candidate_pool_unspecified": 1, "campaign_total": 2}
     if not budgets:
         return "", "", ""
-    chosen = sorted(budgets, key=lambda row: (precedence.get(str(row["budget_scope"]), 9), int(row["source_row_number"])))[0]
-    return float(chosen["budget_amount"]), str(chosen["budget_scope"]), str(chosen["budget_source_raw"])
+    chosen = sorted(
+        budgets,
+        key=lambda row: (
+            precedence.get(str(row["budget_scope"]), 9),
+            int(row["source_row_number"]),
+        ),
+    )[0]
+    return (
+        float(chosen["budget_amount"]),
+        str(chosen["budget_scope"]),
+        str(chosen["budget_source_raw"]),
+    )
 
 
 def load_campaign_map(path: Path) -> list[dict[str, object]]:
@@ -145,7 +167,9 @@ def load_campaign_map(path: Path) -> list[dict[str, object]]:
     return campaigns
 
 
-def build_registries(campaign_map: list[dict[str, object]]) -> tuple[list[dict[str, object]], list[dict[str, object]], dict[tuple[str, str], str]]:
+def build_registries(
+    campaign_map: list[dict[str, object]],
+) -> tuple[list[dict[str, object]], list[dict[str, object]], dict[tuple[str, str], str]]:
     brands: dict[str, dict[str, object]] = {}
     campaigns: list[dict[str, object]] = []
     source_to_campaign: dict[tuple[str, str], str] = {}
@@ -170,18 +194,34 @@ def build_registries(campaign_map: list[dict[str, object]]) -> tuple[list[dict[s
             {
                 "campaign_id": campaign_id,
                 "brand_id": brand_id,
-                "campaign_display_name": item.get("campaign_display_name", f"{canonical_brand} | {source_sheet_name.strip()}"),
+                "campaign_display_name": item.get(
+                    "campaign_display_name", f"{canonical_brand} | {source_sheet_name.strip()}"
+                ),
                 "source_filename": source_filename,
                 "candidate_sheet_name": source_sheet_name,
                 "campaign_period_label": item.get("campaign_period_label", ""),
-                "period_resolution_method": item.get("period_resolution_method", "source_unspecified"),
+                "period_resolution_method": item.get(
+                    "period_resolution_method", "source_unspecified"
+                ),
                 "period_confidence": item.get("period_confidence", ""),
                 "platform": item.get("platform", "tiktok"),
-                "campaign_name_status": item.get("campaign_name_status", "technical_source_instance_not_business_verified"),
+                "campaign_name_status": item.get(
+                    "campaign_name_status", "technical_source_instance_not_business_verified"
+                ),
                 "campaign_registry_version": "v1",
             }
         )
-    return sorted(brands.values(), key=lambda row: str(row["canonical_brand_name"]).casefold()), sorted(campaigns, key=lambda row: (str(row["source_filename"]).casefold(), str(row["candidate_sheet_name"]).casefold())), source_to_campaign
+    return (
+        sorted(brands.values(), key=lambda row: str(row["canonical_brand_name"]).casefold()),
+        sorted(
+            campaigns,
+            key=lambda row: (
+                str(row["source_filename"]).casefold(),
+                str(row["candidate_sheet_name"]).casefold(),
+            ),
+        ),
+        source_to_campaign,
+    )
 
 
 def bool_state(raw: str) -> bool | None:
@@ -306,10 +346,18 @@ def build_history(
         fees = [float_or_none(str(row["candidate_fee_amount"])) for row in rows]
         fee_min, fee_max = min_max(fees)
         fee_values = {value for value in fees if value is not None}
-        fee_status = "missing" if not fee_values else ("consistent" if len(fee_values) == 1 else "conflict")
-        follower_min, follower_max = min_max(float_or_none(str(row["follower_snapshot"])) for row in rows)
-        engagement_min, engagement_max = min_max(float_or_none(str(row["engagement_snapshot"])) for row in rows)
-        sales_min, sales_max = min_max(float_or_none(str(row["historical_sales_snapshot"])) for row in rows)
+        fee_status = (
+            "missing" if not fee_values else ("consistent" if len(fee_values) == 1 else "conflict")
+        )
+        follower_min, follower_max = min_max(
+            float_or_none(str(row["follower_snapshot"])) for row in rows
+        )
+        engagement_min, engagement_max = min_max(
+            float_or_none(str(row["engagement_snapshot"])) for row in rows
+        )
+        sales_min, sales_max = min_max(
+            float_or_none(str(row["historical_sales_snapshot"])) for row in rows
+        )
         dq_codes: list[str] = []
         if len(rows) > 1:
             duplicate_pairs += 1
@@ -341,15 +389,32 @@ def build_history(
                 "fee_status": fee_status,
                 "fee_min": fee_min,
                 "fee_max": fee_max,
-                "fee_models": " || ".join(sorted({str(row["fee_model"]) for row in rows if str(row["fee_model"])})),
+                "fee_models": " || ".join(
+                    sorted({str(row["fee_model"]) for row in rows if str(row["fee_model"])})
+                ),
                 "follower_snapshot_min": follower_min,
                 "follower_snapshot_max": follower_max,
                 "engagement_snapshot_min": engagement_min,
                 "engagement_snapshot_max": engagement_max,
                 "historical_sales_snapshot_min": sales_min,
                 "historical_sales_snapshot_max": sales_max,
-                "tier_sections_raw": " || ".join(sorted({str(row["tier_section_raw"]) for row in rows if str(row["tier_section_raw"])})),
-                "source_occurrences": " || ".join(sorted({f"{row['source_filename']} | {row['source_sheet_name']} | row {row['source_row_number']}" for row in rows})),
+                "tier_sections_raw": " || ".join(
+                    sorted(
+                        {
+                            str(row["tier_section_raw"])
+                            for row in rows
+                            if str(row["tier_section_raw"])
+                        }
+                    )
+                ),
+                "source_occurrences": " || ".join(
+                    sorted(
+                        {
+                            f"{row['source_filename']} | {row['source_sheet_name']} | row {row['source_row_number']}"
+                            for row in rows
+                        }
+                    )
+                ),
                 "campaign_history_dq_status": "WARN" if dq_codes else "PASS",
                 "campaign_history_dq_codes": ";".join(dq_codes),
                 "history_version": "v1",
@@ -391,9 +456,17 @@ def build_requirements(
         first_observation_row = min(header_rows) if header_rows else 1
         workbook_rows = read_sheet_rows(raw_dir / source_filename, sheet_name, max_cols=30)
         # Scan all rows before the first candidate observation. Header labels can sit immediately above it.
-        fields, budgets = extract_requirement_rows(workbook_rows, stop_before_row=first_observation_row)
+        fields, budgets = extract_requirement_rows(
+            workbook_rows, stop_before_row=first_observation_row
+        )
         primary_budget, budget_scope, budget_raw = select_primary_budget(budgets)
-        tier_sections = sorted({str(row.get("tier_section_raw", "")) for row in source_rows if str(row.get("tier_section_raw", ""))})
+        tier_sections = sorted(
+            {
+                str(row.get("tier_section_raw", ""))
+                for row in source_rows
+                if str(row.get("tier_section_raw", ""))
+            }
+        )
         nonempty_requirement_fields = sum(bool(fields[key]) for key in REQUIREMENT_LABELS)
         if nonempty_requirement_fields:
             requirement_status = "explicit_source_fields"
@@ -429,7 +502,13 @@ def build_requirements(
         for budget in budgets:
             budget_rows.append(
                 {
-                    "campaign_budget_observation_id": stable_id("cbud", campaign_id, str(budget["source_row_number"]), str(budget["budget_scope"]), str(budget["budget_amount"])),
+                    "campaign_budget_observation_id": stable_id(
+                        "cbud",
+                        campaign_id,
+                        str(budget["source_row_number"]),
+                        str(budget["budget_scope"]),
+                        str(budget["budget_amount"]),
+                    ),
                     "campaign_id": campaign_id,
                     "source_filename": source_filename,
                     "source_sheet_name": sheet_name,
@@ -438,7 +517,6 @@ def build_requirements(
                 }
             )
     return requirements, budget_rows
-
 
 
 def build_campaign_summary(
@@ -455,11 +533,19 @@ def build_campaign_summary(
         campaign_id = str(campaign["campaign_id"])
         rows = facts_by_campaign.get(campaign_id, [])
         req = req_by_campaign.get(campaign_id, {})
-        selected_counts = {status: 0 for status in ["selected", "not_selected", "conflict", "unknown"]}
-        confirmed_counts = {status: 0 for status in ["confirmed", "not_confirmed", "conflict", "unknown"]}
+        selected_counts = {
+            status: 0 for status in ["selected", "not_selected", "conflict", "unknown"]
+        }
+        confirmed_counts = {
+            status: 0 for status in ["confirmed", "not_confirmed", "conflict", "unknown"]
+        }
         for row in rows:
-            selected_counts[str(row.get("selected_status", "unknown"))] = selected_counts.get(str(row.get("selected_status", "unknown")), 0) + 1
-            confirmed_counts[str(row.get("confirmed_status", "unknown"))] = confirmed_counts.get(str(row.get("confirmed_status", "unknown")), 0) + 1
+            selected_counts[str(row.get("selected_status", "unknown"))] = (
+                selected_counts.get(str(row.get("selected_status", "unknown")), 0) + 1
+            )
+            confirmed_counts[str(row.get("confirmed_status", "unknown"))] = (
+                confirmed_counts.get(str(row.get("confirmed_status", "unknown")), 0) + 1
+            )
         result.append(
             {
                 "campaign_id": campaign_id,
@@ -468,14 +554,18 @@ def build_campaign_summary(
                 "campaign_period_label": campaign["campaign_period_label"],
                 "candidate_sheet_name": campaign["candidate_sheet_name"],
                 "candidate_influencer_count": len(rows),
-                "source_observation_count": sum(int(row.get("observation_count", 0)) for row in rows),
+                "source_observation_count": sum(
+                    int(row.get("observation_count", 0)) for row in rows
+                ),
                 "selected_count": selected_counts.get("selected", 0),
                 "not_selected_count": selected_counts.get("not_selected", 0),
                 "selection_conflict_count": selected_counts.get("conflict", 0),
                 "selection_unknown_count": selected_counts.get("unknown", 0),
                 "confirmed_count": confirmed_counts.get("confirmed", 0),
                 "confirmation_conflict_count": confirmed_counts.get("conflict", 0),
-                "dq_warn_pair_count": sum(str(row.get("campaign_history_dq_status")) == "WARN" for row in rows),
+                "dq_warn_pair_count": sum(
+                    str(row.get("campaign_history_dq_status")) == "WARN" for row in rows
+                ),
                 "primary_candidate_budget_amount": req.get("primary_candidate_budget_amount", ""),
                 "primary_budget_scope": req.get("primary_budget_scope", ""),
                 "requirement_status": req.get("requirement_status", ""),
@@ -484,8 +574,11 @@ def build_campaign_summary(
         )
     return result
 
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build private Brand/Campaign registries and Golden-Master-linked campaign history.")
+    parser = argparse.ArgumentParser(
+        description="Build private Brand/Campaign registries and Golden-Master-linked campaign history."
+    )
     parser.add_argument("--resolved-observations", required=True, type=Path)
     parser.add_argument("--golden-master", required=True, type=Path)
     parser.add_argument("--campaign-map", required=True, type=Path)
@@ -511,27 +604,90 @@ def main() -> int:
     campaign_summary = build_campaign_summary(campaigns, requirements, facts)
     dq_issues = [row for row in facts if row.get("campaign_history_dq_status") == "WARN"]
 
-    campaign_sources = {(str(row["source_filename"]), str(row["candidate_sheet_name"])) for row in campaigns}
-    observation_sources = {(row["source_filename"], row["source_sheet_name"]) for row in observations}
+    campaign_sources = {
+        (str(row["source_filename"]), str(row["candidate_sheet_name"])) for row in campaigns
+    }
+    observation_sources = {
+        (row["source_filename"], row["source_sheet_name"]) for row in observations
+    }
     missing_registry_sources = sorted(observation_sources - campaign_sources)
     unused_registry_sources = sorted(campaign_sources - observation_sources)
     reconciliation = [
         {"metric": "brand_registry_records", "value": len(brands), "status": "PASS"},
         {"metric": "campaign_registry_records", "value": len(campaigns), "status": "PASS"},
-        {"metric": "campaign_requirement_records", "value": len(requirements), "status": "PASS" if len(requirements) == len(campaigns) else "FAIL"},
-        {"metric": "resolved_observations_input", "value": history_stats["resolved_observations_input"], "status": "PASS"},
-        {"metric": "campaign_observations_mapped", "value": history_stats["campaign_observations_mapped"], "status": "PASS" if history_stats["campaign_observations_mapped"] == history_stats["resolved_observations_input"] else "FAIL"},
-        {"metric": "unmapped_campaign_observations", "value": history_stats["unmapped_campaign_observations"], "status": "PASS" if history_stats["unmapped_campaign_observations"] == 0 else "FAIL"},
-        {"metric": "missing_master_observations", "value": history_stats["missing_master_observations"], "status": "PASS" if history_stats["missing_master_observations"] == 0 else "FAIL"},
-        {"metric": "fact_campaign_influencer_records", "value": history_stats["fact_campaign_influencer_records"], "status": "PASS"},
-        {"metric": "campaign_summary_records", "value": len(campaign_summary), "status": "PASS" if len(campaign_summary) == len(campaigns) else "FAIL"},
-        {"metric": "campaign_history_dq_issue_records", "value": len(dq_issues), "status": "WARN" if dq_issues else "PASS"},
-        {"metric": "duplicate_campaign_influencer_pairs", "value": history_stats["duplicate_campaign_influencer_pairs"], "status": "WARN" if history_stats["duplicate_campaign_influencer_pairs"] else "PASS"},
-        {"metric": "selection_conflict_pairs", "value": history_stats["selection_conflict_pairs"], "status": "WARN" if history_stats["selection_conflict_pairs"] else "PASS"},
-        {"metric": "confirmation_conflict_pairs", "value": history_stats["confirmation_conflict_pairs"], "status": "WARN" if history_stats["confirmation_conflict_pairs"] else "PASS"},
-        {"metric": "fee_conflict_pairs", "value": history_stats["fee_conflict_pairs"], "status": "WARN" if history_stats["fee_conflict_pairs"] else "PASS"},
-        {"metric": "missing_campaign_registry_sources", "value": len(missing_registry_sources), "status": "PASS" if not missing_registry_sources else "FAIL"},
-        {"metric": "unused_campaign_registry_sources", "value": len(unused_registry_sources), "status": "WARN" if unused_registry_sources else "PASS"},
+        {
+            "metric": "campaign_requirement_records",
+            "value": len(requirements),
+            "status": "PASS" if len(requirements) == len(campaigns) else "FAIL",
+        },
+        {
+            "metric": "resolved_observations_input",
+            "value": history_stats["resolved_observations_input"],
+            "status": "PASS",
+        },
+        {
+            "metric": "campaign_observations_mapped",
+            "value": history_stats["campaign_observations_mapped"],
+            "status": "PASS"
+            if history_stats["campaign_observations_mapped"]
+            == history_stats["resolved_observations_input"]
+            else "FAIL",
+        },
+        {
+            "metric": "unmapped_campaign_observations",
+            "value": history_stats["unmapped_campaign_observations"],
+            "status": "PASS" if history_stats["unmapped_campaign_observations"] == 0 else "FAIL",
+        },
+        {
+            "metric": "missing_master_observations",
+            "value": history_stats["missing_master_observations"],
+            "status": "PASS" if history_stats["missing_master_observations"] == 0 else "FAIL",
+        },
+        {
+            "metric": "fact_campaign_influencer_records",
+            "value": history_stats["fact_campaign_influencer_records"],
+            "status": "PASS",
+        },
+        {
+            "metric": "campaign_summary_records",
+            "value": len(campaign_summary),
+            "status": "PASS" if len(campaign_summary) == len(campaigns) else "FAIL",
+        },
+        {
+            "metric": "campaign_history_dq_issue_records",
+            "value": len(dq_issues),
+            "status": "WARN" if dq_issues else "PASS",
+        },
+        {
+            "metric": "duplicate_campaign_influencer_pairs",
+            "value": history_stats["duplicate_campaign_influencer_pairs"],
+            "status": "WARN" if history_stats["duplicate_campaign_influencer_pairs"] else "PASS",
+        },
+        {
+            "metric": "selection_conflict_pairs",
+            "value": history_stats["selection_conflict_pairs"],
+            "status": "WARN" if history_stats["selection_conflict_pairs"] else "PASS",
+        },
+        {
+            "metric": "confirmation_conflict_pairs",
+            "value": history_stats["confirmation_conflict_pairs"],
+            "status": "WARN" if history_stats["confirmation_conflict_pairs"] else "PASS",
+        },
+        {
+            "metric": "fee_conflict_pairs",
+            "value": history_stats["fee_conflict_pairs"],
+            "status": "WARN" if history_stats["fee_conflict_pairs"] else "PASS",
+        },
+        {
+            "metric": "missing_campaign_registry_sources",
+            "value": len(missing_registry_sources),
+            "status": "PASS" if not missing_registry_sources else "FAIL",
+        },
+        {
+            "metric": "unused_campaign_registry_sources",
+            "value": len(unused_registry_sources),
+            "status": "WARN" if unused_registry_sources else "PASS",
+        },
         {"metric": "pii_value_columns_emitted", "value": 0, "status": "PASS"},
         {"metric": "requirement_inheritance_applied", "value": 0, "status": "PASS"},
     ]
@@ -539,7 +695,24 @@ def main() -> int:
     write_csv(brands, args.brand_output)
     write_csv(campaigns, args.campaign_output)
     write_csv(requirements, args.requirement_output)
-    write_csv(budgets or [{"campaign_budget_observation_id": "", "campaign_id": "", "source_filename": "", "source_sheet_name": "", "source_row_number": "", "budget_scope": "", "budget_amount": "", "currency": "", "budget_source_raw": "", "budget_observation_version": "v1"}], args.budget_observation_output)
+    write_csv(
+        budgets
+        or [
+            {
+                "campaign_budget_observation_id": "",
+                "campaign_id": "",
+                "source_filename": "",
+                "source_sheet_name": "",
+                "source_row_number": "",
+                "budget_scope": "",
+                "budget_amount": "",
+                "currency": "",
+                "budget_source_raw": "",
+                "budget_observation_version": "v1",
+            }
+        ],
+        args.budget_observation_output,
+    )
     write_csv(history, args.history_observation_output)
     write_csv(facts, args.fact_output)
     write_csv(campaign_summary, args.summary_output)

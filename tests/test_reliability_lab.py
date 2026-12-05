@@ -18,9 +18,19 @@ from src.reliability_lab import (
 
 def _write_minimal_xlsx(path: Path, *, candidate_header: list[str] | None = None) -> None:
     candidate_header = candidate_header or [
-        "Influencer", "Link Tiktok", "Follower", "Engagement %", "BUDGET", "เลือก"
+        "Influencer",
+        "Link Tiktok",
+        "Follower",
+        "Engagement %",
+        "BUDGET",
+        "เลือก",
     ]
-    shared = candidate_header + ["demo_user", "https://www.tiktok.com/@demo_user", "Operations", "Status"]
+    shared = candidate_header + [
+        "demo_user",
+        "https://www.tiktok.com/@demo_user",
+        "Operations",
+        "Status",
+    ]
     shared_index = {value: idx for idx, value in enumerate(shared)}
 
     def row_xml(row_number: int, values: list[str]) -> str:
@@ -34,7 +44,7 @@ def _write_minimal_xlsx(path: Path, *, candidate_header: list[str] | None = None
             cells.append(f'<c r="{letters}{row_number}" t="s"><v>{shared_index[value]}</v></c>')
         return f'<row r="{row_number}">{"".join(cells)}</row>'
 
-    content_types = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    content_types = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
 <Default Extension="xml" ContentType="application/xml"/>
@@ -42,31 +52,34 @@ def _write_minimal_xlsx(path: Path, *, candidate_header: list[str] | None = None
 <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
-</Types>'''
-    root_rels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+</Types>"""
+    root_rels = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>'''
-    workbook = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+</Relationships>"""
+    workbook = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheets><sheet name="Influencer" sheetId="1" r:id="rId1"/><sheet name="Operations" sheetId="2" r:id="rId2"/></sheets>
-</workbook>'''
-    workbook_rels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+</workbook>"""
+    workbook_rels = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>
-</Relationships>'''
-    shared_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="%d" uniqueCount="%d">%s</sst>' % (
-        len(shared), len(shared), ''.join(f'<si><t>{value}</t></si>' for value in shared)
+</Relationships>"""
+    shared_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="%d" uniqueCount="%d">%s</sst>'
+        % (len(shared), len(shared), "".join(f"<si><t>{value}</t></si>" for value in shared))
     )
-    sheet1 = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:F2"/><sheetData>%s%s</sheetData></worksheet>''' % (
+    sheet1 = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:F2"/><sheetData>%s%s</sheetData></worksheet>""" % (
         row_xml(1, candidate_header),
         row_xml(2, ["demo_user", "https://www.tiktok.com/@demo_user"]),
     )
-    sheet2 = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:B1"/><sheetData>%s</sheetData></worksheet>''' % row_xml(1, ["Operations", "Status"])
+    sheet2 = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:B1"/><sheetData>%s</sheetData></worksheet>""" % row_xml(
+        1, ["Operations", "Status"]
+    )
 
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", content_types)

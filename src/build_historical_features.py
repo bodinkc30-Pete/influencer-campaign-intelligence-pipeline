@@ -24,7 +24,9 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Build one-row-per-influencer historical feature layer from governed private history.")
+    p = argparse.ArgumentParser(
+        description="Build one-row-per-influencer historical feature layer from governed private history."
+    )
     p.add_argument("--master", type=Path, required=True)
     p.add_argument("--campaign-fact", type=Path, required=True)
     p.add_argument("--campaign-registry", type=Path, required=True)
@@ -45,7 +47,14 @@ def main() -> int:
 
     if args.contract_output:
         contract_rows = [
-            {"feature_name": a, "unit": b, "definition": c, "source_layer": d, "limitation": e, "feature_version": "v1"}
+            {
+                "feature_name": a,
+                "unit": b,
+                "definition": c,
+                "source_layer": d,
+                "limitation": e,
+                "feature_version": "v1",
+            }
             for a, b, c, d, e in FEATURE_CONTRACT
         ]
         write_csv(args.contract_output, contract_rows)

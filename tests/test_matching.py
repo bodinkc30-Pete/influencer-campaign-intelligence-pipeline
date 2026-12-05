@@ -38,7 +38,17 @@ BASE_CONFIG = {
 }
 
 
-def row(influencer_id, handle, fee="2000", campaigns="2", brands="2", selected_rate="0.5", views="1000", post=True, dq="0"):
+def row(
+    influencer_id,
+    handle,
+    fee="2000",
+    campaigns="2",
+    brands="2",
+    selected_rate="0.5",
+    views="1000",
+    post=True,
+    dq="0",
+):
     return {
         "influencer_id": influencer_id,
         "platform": "tiktok",
@@ -110,7 +120,9 @@ def test_ranking_is_deterministic_for_same_input_and_config():
     inputs = [row("1", "b", views="1000"), row("2", "a", views="1000")]
     first = rank_candidates(copy.deepcopy(inputs), cfg)
     second = rank_candidates(copy.deepcopy(inputs), cfg)
-    assert [(r["influencer_id"], r["rank"]) for r in first] == [(r["influencer_id"], r["rank"]) for r in second]
+    assert [(r["influencer_id"], r["rank"]) for r in first] == [
+        (r["influencer_id"], r["rank"]) for r in second
+    ]
 
 
 def test_only_eligible_candidates_receive_rank():

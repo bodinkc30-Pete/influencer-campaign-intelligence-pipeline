@@ -51,16 +51,41 @@ def test_tag_derivation_is_exact_keyword_rule():
 
 
 def test_requirement_missing_is_not_inherited():
-    req = [{"campaign_id": "c1", "requirement_status": "tier_sections_only", "persona_raw": "", "target_content_raw": "", "content_style_raw": "", "pain_point_raw": "", "tier_sections_raw": "Nano", "target_gender_raw": "", "target_age_raw": "", "platform_raw": ""}]
-    out, dq = normalize_requirement_rows(req, {"c1": {"campaign_display_name": "X", "brand_id": "b1"}})
+    req = [
+        {
+            "campaign_id": "c1",
+            "requirement_status": "tier_sections_only",
+            "persona_raw": "",
+            "target_content_raw": "",
+            "content_style_raw": "",
+            "pain_point_raw": "",
+            "tier_sections_raw": "Nano",
+            "target_gender_raw": "",
+            "target_age_raw": "",
+            "platform_raw": "",
+        }
+    ]
+    out, dq = normalize_requirement_rows(
+        req, {"c1": {"campaign_display_name": "X", "brand_id": "b1"}}
+    )
     assert out[0]["fit_readiness"] == "insufficient_source_requirement"
     assert any(x["dq_code"] == "SOURCE_REQUIREMENT_MISSING" for x in dq)
 
 
 def test_build_audience_profiles_excludes_shifted_values():
     rows = [
-        {"influencer_id": "i1", "canonical_handle": "a", "audience_gender_raw": "ผู้หญิง", "audience_age_raw": "25-34"},
-        {"influencer_id": "i1", "canonical_handle": "a", "audience_gender_raw": "25-34", "audience_age_raw": "ผู้หญิง"},
+        {
+            "influencer_id": "i1",
+            "canonical_handle": "a",
+            "audience_gender_raw": "ผู้หญิง",
+            "audience_age_raw": "25-34",
+        },
+        {
+            "influencer_id": "i1",
+            "canonical_handle": "a",
+            "audience_gender_raw": "25-34",
+            "audience_age_raw": "ผู้หญิง",
+        },
     ]
     profiles, dq = build_audience_profiles(rows)
     assert profiles[0]["audience_gender_female_count"] == 1

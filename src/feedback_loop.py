@@ -73,7 +73,9 @@ def build_human_review_queue(
                 "canonical_handle": _text(row.get("canonical_handle")),
                 "rank": rank,
                 "total_score": _float(row.get("total_score")),
-                "review_priority": "primary_review" if rank <= primary_review_limit else "backup_review",
+                "review_priority": "primary_review"
+                if rank <= primary_review_limit
+                else "backup_review",
                 "machine_recommendation": "shortlisted_for_human_review",
                 "positive_reasons": _text(row.get("positive_reasons")),
                 "cautions": _text(row.get("cautions")),
@@ -122,7 +124,9 @@ def validate_human_review_rows(
             if decision not in ALLOWED_HUMAN_DECISIONS:
                 errors.append(f"row {index}: invalid human_decision {decision}")
             if not reason:
-                errors.append(f"row {index}: human_decision_reason is required when a decision is entered")
+                errors.append(
+                    f"row {index}: human_decision_reason is required when a decision is entered"
+                )
             if not reviewer:
                 errors.append(f"row {index}: reviewer is required when a decision is entered")
             if not reviewed_at:
@@ -133,7 +137,9 @@ def validate_human_review_rows(
     return errors
 
 
-def build_campaign_result_template(review_rows: Iterable[dict[str, object]]) -> list[dict[str, object]]:
+def build_campaign_result_template(
+    review_rows: Iterable[dict[str, object]],
+) -> list[dict[str, object]]:
     result: list[dict[str, object]] = []
     for row in review_rows:
         decision = _text(row.get("human_decision")).casefold()
@@ -205,12 +211,16 @@ def validate_campaign_result_rows(
 
         has_result_evidence = bool(execution_status or success or content_posted or observed_at)
         if selected_ids and influencer_id not in selected_ids and has_result_evidence:
-            errors.append(f"row {index}: campaign-result evidence is not allowed for a non-selected influencer")
+            errors.append(
+                f"row {index}: campaign-result evidence is not allowed for a non-selected influencer"
+            )
 
         if decision and selected_ids:
             expected = "selected" if influencer_id in selected_ids else decision
             if decision != expected:
-                errors.append(f"row {index}: human_decision does not agree with selected review state")
+                errors.append(
+                    f"row {index}: human_decision does not agree with selected review state"
+                )
 
         if require_selected_results_complete and influencer_id in selected_ids:
             if execution_status != "completed":
@@ -294,7 +304,10 @@ def evaluate_observational_feedback(
     scores = [_float(row.get("total_score")) for row in selected]
     scores = [score for score in scores if score is not None]
     successes = [
-        1 if _text(results[_text(row.get("influencer_id"))].get("business_success")).casefold() == "yes" else 0
+        1
+        if _text(results[_text(row.get("influencer_id"))].get("business_success")).casefold()
+        == "yes"
+        else 0
         for row in selected
     ]
     selected_top_k = sum(1 for rank in ranks if rank <= top_k)

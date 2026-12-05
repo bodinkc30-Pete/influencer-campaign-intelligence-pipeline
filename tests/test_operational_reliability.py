@@ -133,7 +133,13 @@ def test_monitoring_emits_failure_and_completeness_alerts() -> None:
         },
     )
     codes = {e.code for e in events}
-    assert {"RUN_FAILED", "RUN_DURATION_HIGH", "RETRY_COUNT_HIGH", "REJECTED_ROWS_HIGH", "ROW_COMPLETENESS_LOW"} <= codes
+    assert {
+        "RUN_FAILED",
+        "RUN_DURATION_HIGH",
+        "RETRY_COUNT_HIGH",
+        "REJECTED_ROWS_HIGH",
+        "ROW_COMPLETENESS_LOW",
+    } <= codes
     alerts = alerts_from_events(events)
     assert len(alerts) == len(events)
     assert all(a["delivery_status"] == "SIMULATED_DELIVERED" for a in alerts)

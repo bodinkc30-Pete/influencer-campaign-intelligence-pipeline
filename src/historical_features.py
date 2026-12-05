@@ -230,7 +230,9 @@ def build_historical_features(
 
         f["posted_known_deliverable_count"] = posted_known[inf_id]
         f["posted_deliverable_count"] = posted_true[inf_id]
-        f["posted_rate"] = (posted_true[inf_id] / posted_known[inf_id]) if posted_known[inf_id] else None
+        f["posted_rate"] = (
+            (posted_true[inf_id] / posted_known[inf_id]) if posted_known[inf_id] else None
+        )
         f["performance_campaign_count"] = len(perf_campaigns[inf_id])
 
         views = view_values[inf_id]
@@ -244,9 +246,15 @@ def build_historical_features(
         f["interaction_record_count"] = interaction_rows[inf_id]
         f["interactions_total"] = interaction_totals[inf_id]
         if interaction_views[inf_id] > 0:
-            f["weighted_content_engagement_rate"] = interaction_totals[inf_id] / interaction_views[inf_id]
+            f["weighted_content_engagement_rate"] = (
+                interaction_totals[inf_id] / interaction_views[inf_id]
+            )
 
-        for prefix, values in (("gmv", gmv_values[inf_id]), ("sales", sales_values[inf_id]), ("orders", order_values[inf_id])):
+        for prefix, values in (
+            ("gmv", gmv_values[inf_id]),
+            ("sales", sales_values[inf_id]),
+            ("orders", order_values[inf_id]),
+        ):
             f[f"{prefix}_record_count"] = len(values)
             if values:
                 f[f"{prefix}_observed_median"] = median_or_none(values)
@@ -257,22 +265,108 @@ def build_historical_features(
         f["has_fee_history"] = bool(f["fee_known_campaign_count"])
         f["has_post_history"] = bool(f["posted_known_deliverable_count"])
 
-    return sorted(features.values(), key=lambda r: (str(r["canonical_handle"]), str(r["influencer_id"])))
+    return sorted(
+        features.values(), key=lambda r: (str(r["canonical_handle"]), str(r["influencer_id"]))
+    )
 
 
 FEATURE_CONTRACT = [
-    ("campaign_count", "count", "Distinct campaign source-instances observed for the influencer.", "Campaign History", "Safe for reuse evidence; campaign names are technical source instances until business verification."),
-    ("brand_count", "count", "Distinct brands observed through campaign history.", "Campaign History", "Brand registry names remain business-verification pending."),
-    ("selected_rate", "ratio", "Selected campaigns / campaigns with known selected status.", "Campaign History", "Conflict/unknown selection states are excluded from the denominator."),
-    ("fee_observed_median", "THB", "Median exact consistent fixed/free fee observed in candidate history.", "Campaign History", "Conflicting/range/unknown fees are not forced into a single amount."),
-    ("follower_observed_median", "count", "Median observed follower snapshot across source campaign facts.", "Campaign History", "Not a recency-aware latest follower count."),
-    ("engagement_observed_median", "source ratio", "Median source engagement snapshot.", "Campaign History", "Source engagement definitions may differ; do not compare as a universal KPI without metric definition alignment."),
-    ("deliverable_count", "count", "Canonical content deliverables linked to the influencer.", "Deliverable History", "Only identity-resolved promoted deliverables are included."),
-    ("posted_rate", "ratio", "Posted deliverables / deliverables with known post status.", "Deliverable History", "Unknown post states are excluded from denominator."),
-    ("views_median", "count", "Median source-reported content views.", "Influencer Performance", "Does not mix campaign-level live viewers."),
-    ("weighted_content_engagement_rate", "ratio", "Total known likes/comments/saves/shares divided by total views for rows with views and interaction evidence.", "Influencer Performance", "Calculated only from influencer/content records; not campaign ads/live metrics."),
-    ("gmv_observed_median", "source currency", "Median source field explicitly labelled GMV.", "Influencer Performance", "GMV is not merged with revenue or generic sales_amount."),
-    ("sales_observed_median", "source currency", "Median source field mapped to sales_amount.", "Influencer Performance", "Sales is not assumed equal to GMV or revenue."),
-    ("campaign_history_dq_warn_count", "count", "Campaign×Influencer facts carrying DQ warnings.", "Campaign History DQ", "Used as confidence evidence, not as an automatic rejection rule."),
-    ("identity_confidence", "categorical", "Golden Master identity confidence from deterministic or reviewed evidence.", "Golden Master", "No fuzzy auto-merge is used."),
+    (
+        "campaign_count",
+        "count",
+        "Distinct campaign source-instances observed for the influencer.",
+        "Campaign History",
+        "Safe for reuse evidence; campaign names are technical source instances until business verification.",
+    ),
+    (
+        "brand_count",
+        "count",
+        "Distinct brands observed through campaign history.",
+        "Campaign History",
+        "Brand registry names remain business-verification pending.",
+    ),
+    (
+        "selected_rate",
+        "ratio",
+        "Selected campaigns / campaigns with known selected status.",
+        "Campaign History",
+        "Conflict/unknown selection states are excluded from the denominator.",
+    ),
+    (
+        "fee_observed_median",
+        "THB",
+        "Median exact consistent fixed/free fee observed in candidate history.",
+        "Campaign History",
+        "Conflicting/range/unknown fees are not forced into a single amount.",
+    ),
+    (
+        "follower_observed_median",
+        "count",
+        "Median observed follower snapshot across source campaign facts.",
+        "Campaign History",
+        "Not a recency-aware latest follower count.",
+    ),
+    (
+        "engagement_observed_median",
+        "source ratio",
+        "Median source engagement snapshot.",
+        "Campaign History",
+        "Source engagement definitions may differ; do not compare as a universal KPI without metric definition alignment.",
+    ),
+    (
+        "deliverable_count",
+        "count",
+        "Canonical content deliverables linked to the influencer.",
+        "Deliverable History",
+        "Only identity-resolved promoted deliverables are included.",
+    ),
+    (
+        "posted_rate",
+        "ratio",
+        "Posted deliverables / deliverables with known post status.",
+        "Deliverable History",
+        "Unknown post states are excluded from denominator.",
+    ),
+    (
+        "views_median",
+        "count",
+        "Median source-reported content views.",
+        "Influencer Performance",
+        "Does not mix campaign-level live viewers.",
+    ),
+    (
+        "weighted_content_engagement_rate",
+        "ratio",
+        "Total known likes/comments/saves/shares divided by total views for rows with views and interaction evidence.",
+        "Influencer Performance",
+        "Calculated only from influencer/content records; not campaign ads/live metrics.",
+    ),
+    (
+        "gmv_observed_median",
+        "source currency",
+        "Median source field explicitly labelled GMV.",
+        "Influencer Performance",
+        "GMV is not merged with revenue or generic sales_amount.",
+    ),
+    (
+        "sales_observed_median",
+        "source currency",
+        "Median source field mapped to sales_amount.",
+        "Influencer Performance",
+        "Sales is not assumed equal to GMV or revenue.",
+    ),
+    (
+        "campaign_history_dq_warn_count",
+        "count",
+        "Campaign×Influencer facts carrying DQ warnings.",
+        "Campaign History DQ",
+        "Used as confidence evidence, not as an automatic rejection rule.",
+    ),
+    (
+        "identity_confidence",
+        "categorical",
+        "Golden Master identity confidence from deterministic or reviewed evidence.",
+        "Golden Master",
+        "No fuzzy auto-merge is used.",
+    ),
 ]

@@ -8,7 +8,15 @@ RULES = load_rules(Path("config/sheet_classification_rules.json"))
 def test_candidate_header_detects_common_variant():
     rows = [
         ["Campaign"],
-        ["Number", "Influencer", "Link Tiktok", "Follower", "Engangement Rate%", "BUDGET", "เลือก 5 คน"],
+        [
+            "Number",
+            "Influencer",
+            "Link Tiktok",
+            "Follower",
+            "Engangement Rate%",
+            "BUDGET",
+            "เลือก 5 คน",
+        ],
     ]
     result = classify_sheet("Influencer เดือน1", rows, RULES)
     assert result.sheet_type == "influencer_candidate"

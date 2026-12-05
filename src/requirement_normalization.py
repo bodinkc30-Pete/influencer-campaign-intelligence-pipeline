@@ -64,19 +64,49 @@ def normalize_platform(raw: str) -> tuple[str, str]:
 def normalize_target_gender(raw: str) -> dict[str, object]:
     text = _norm_text(raw)
     if not text:
-        return {"mode": "unknown", "female_target_share": None, "male_target_share": None, "method": "source_missing"}
+        return {
+            "mode": "unknown",
+            "female_target_share": None,
+            "male_target_share": None,
+            "method": "source_missing",
+        }
     female = any(x in text for x in ["หญิง", "ผู้หญิง", "female"])
     male = any(x in text for x in ["ชาย", "ผู้ชาย", "male"])
     pct = [int(x) for x in re.findall(r"(\d{1,3})\s*%", text)]
     if female and male and len(pct) >= 2:
-        return {"mode": "mixed_weighted", "female_target_share": pct[0] / 100, "male_target_share": pct[1] / 100, "method": "explicit_percentages"}
+        return {
+            "mode": "mixed_weighted",
+            "female_target_share": pct[0] / 100,
+            "male_target_share": pct[1] / 100,
+            "method": "explicit_percentages",
+        }
     if female and male:
-        return {"mode": "all", "female_target_share": 0.5, "male_target_share": 0.5, "method": "explicit_both"}
+        return {
+            "mode": "all",
+            "female_target_share": 0.5,
+            "male_target_share": 0.5,
+            "method": "explicit_both",
+        }
     if female:
-        return {"mode": "female_only", "female_target_share": 1.0, "male_target_share": 0.0, "method": "explicit_gender"}
+        return {
+            "mode": "female_only",
+            "female_target_share": 1.0,
+            "male_target_share": 0.0,
+            "method": "explicit_gender",
+        }
     if male:
-        return {"mode": "male_only", "female_target_share": 0.0, "male_target_share": 1.0, "method": "explicit_gender"}
-    return {"mode": "unmapped", "female_target_share": None, "male_target_share": None, "method": "unmapped"}
+        return {
+            "mode": "male_only",
+            "female_target_share": 0.0,
+            "male_target_share": 1.0,
+            "method": "explicit_gender",
+        }
+    return {
+        "mode": "unmapped",
+        "female_target_share": None,
+        "male_target_share": None,
+        "method": "unmapped",
+    }
 
 
 def parse_age_range(raw: str) -> dict[str, object]:
@@ -142,17 +172,33 @@ def normalize_requirement_rows(
     for row in requirements:
         campaign_id = row["campaign_id"]
         registry = campaign_registry.get(campaign_id, {})
-        combined = "\n".join([
-            row.get("persona_raw", ""), row.get("target_content_raw", ""), row.get("content_style_raw", ""), row.get("pain_point_raw", ""), row.get("tier_sections_raw", "")
-        ])
+        combined = "\n".join(
+            [
+                row.get("persona_raw", ""),
+                row.get("target_content_raw", ""),
+                row.get("content_style_raw", ""),
+                row.get("pain_point_raw", ""),
+                row.get("tier_sections_raw", ""),
+            ]
+        )
         theme_tags, theme_rules = derive_tags(combined, taxonomy["campaign_theme"])
         persona_tags, persona_rules = derive_tags(row.get("persona_raw", ""), taxonomy["persona"])
-        style_tags, style_rules = derive_tags("\n".join([row.get("target_content_raw", ""), row.get("content_style_raw", "")]), taxonomy["content_style"])
+        style_tags, style_rules = derive_tags(
+            "\n".join([row.get("target_content_raw", ""), row.get("content_style_raw", "")]),
+            taxonomy["content_style"],
+        )
         gender = normalize_target_gender(row.get("target_gender_raw", ""))
         age = parse_age_range(row.get("target_age_raw", ""))
         platform, platform_method = normalize_platform(row.get("platform_raw", ""))
         source_has_brief = row.get("requirement_status", "") in {"explicit_source_fields"}
-        confidence = "high" if source_has_brief and theme_tags and gender["mode"] not in {"unknown", "unmapped"} and age["age_min"] is not None else ("medium" if source_has_brief else "low")
+        confidence = (
+            "high"
+            if source_has_brief
+            and theme_tags
+            and gender["mode"] not in {"unknown", "unmapped"}
+            and age["age_min"] is not None
+            else ("medium" if source_has_brief else "low")
+        )
         normalized = {
             "campaign_id": campaign_id,
             "campaign_display_name": registry.get("campaign_display_name", ""),
@@ -173,23 +219,69 @@ def normalize_requirement_rows(
             "persona_rule_evidence": " || ".join(persona_rules),
             "content_style_rule_evidence": " || ".join(style_rules),
             "requirement_source_status": row.get("requirement_status", ""),
-            "fit_readiness": "ready_for_rule_based_fit" if source_has_brief and platform and (gender["mode"] not in {"unknown", "unmapped"} or age["age_min"] is not None or theme_tags) else "insufficient_source_requirement",
+            "fit_readiness": "ready_for_rule_based_fit"
+            if source_has_brief
+            and platform
+            and (
+                gender["mode"] not in {"unknown", "unmapped"}
+                or age["age_min"] is not None
+                or theme_tags
+            )
+            else "insufficient_source_requirement",
             "normalization_confidence": confidence,
             "requirement_normalization_version": "v1",
         }
         output.append(normalized)
         if not source_has_brief:
-            dq.append({"entity_type": "campaign_requirement", "entity_id": campaign_id, "dq_code": "SOURCE_REQUIREMENT_MISSING", "severity": "WARN", "evidence": row.get("requirement_status", ""), "action": "Do not infer missing requirement fields from same-brand campaigns."})
+            dq.append(
+                {
+                    "entity_type": "campaign_requirement",
+                    "entity_id": campaign_id,
+                    "dq_code": "SOURCE_REQUIREMENT_MISSING",
+                    "severity": "WARN",
+                    "evidence": row.get("requirement_status", ""),
+                    "action": "Do not infer missing requirement fields from same-brand campaigns.",
+                }
+            )
         if row.get("target_gender_raw") and gender["mode"] == "unmapped":
-            dq.append({"entity_type": "campaign_requirement", "entity_id": campaign_id, "dq_code": "TARGET_GENDER_UNMAPPED", "severity": "WARN", "evidence": row.get("target_gender_raw", ""), "action": "Manual taxonomy review required before gender fit."})
+            dq.append(
+                {
+                    "entity_type": "campaign_requirement",
+                    "entity_id": campaign_id,
+                    "dq_code": "TARGET_GENDER_UNMAPPED",
+                    "severity": "WARN",
+                    "evidence": row.get("target_gender_raw", ""),
+                    "action": "Manual taxonomy review required before gender fit.",
+                }
+            )
         if row.get("target_age_raw") and age["age_min"] is None:
-            dq.append({"entity_type": "campaign_requirement", "entity_id": campaign_id, "dq_code": "TARGET_AGE_UNMAPPED", "severity": "WARN", "evidence": row.get("target_age_raw", ""), "action": "Manual age-range review required before age fit."})
+            dq.append(
+                {
+                    "entity_type": "campaign_requirement",
+                    "entity_id": campaign_id,
+                    "dq_code": "TARGET_AGE_UNMAPPED",
+                    "severity": "WARN",
+                    "evidence": row.get("target_age_raw", ""),
+                    "action": "Manual age-range review required before age fit.",
+                }
+            )
         if source_has_brief and not theme_tags:
-            dq.append({"entity_type": "campaign_requirement", "entity_id": campaign_id, "dq_code": "THEME_TAG_NOT_DERIVED", "severity": "WARN", "evidence": combined[:240], "action": "Keep theme fit disabled until a governed rule is added."})
+            dq.append(
+                {
+                    "entity_type": "campaign_requirement",
+                    "entity_id": campaign_id,
+                    "dq_code": "THEME_TAG_NOT_DERIVED",
+                    "severity": "WARN",
+                    "evidence": combined[:240],
+                    "action": "Keep theme fit disabled until a governed rule is added.",
+                }
+            )
     return output, dq
 
 
-def build_audience_profiles(observations: Iterable[Mapping[str, str]]) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+def build_audience_profiles(
+    observations: Iterable[Mapping[str, str]],
+) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     grouped: dict[str, list[Mapping[str, str]]] = defaultdict(list)
     dq: list[dict[str, object]] = []
     for row in observations:
@@ -205,32 +297,56 @@ def build_audience_profiles(observations: Iterable[Mapping[str, str]]) -> tuple[
             if g in {"female", "male", "mixed"}:
                 gender_counts[g] += 1
             elif g == "invalid_age_in_gender":
-                dq.append({"entity_type": "influencer_audience", "entity_id": influencer_id, "dq_code": "AUDIENCE_GENDER_SCHEMA_SHIFT", "severity": "WARN", "evidence": r.get("audience_gender_raw", ""), "action": "Exclude shifted value from audience-gender profile."})
+                dq.append(
+                    {
+                        "entity_type": "influencer_audience",
+                        "entity_id": influencer_id,
+                        "dq_code": "AUDIENCE_GENDER_SCHEMA_SHIFT",
+                        "severity": "WARN",
+                        "evidence": r.get("audience_gender_raw", ""),
+                        "action": "Exclude shifted value from audience-gender profile.",
+                    }
+                )
             lo, hi, am = normalize_audience_age(r.get("audience_age_raw", ""))
             if lo is not None and hi is not None:
                 age_counts[f"{lo}-{hi}"] += 1
             elif am == "schema_shift_detected":
-                dq.append({"entity_type": "influencer_audience", "entity_id": influencer_id, "dq_code": "AUDIENCE_AGE_SCHEMA_SHIFT", "severity": "WARN", "evidence": r.get("audience_age_raw", ""), "action": "Exclude shifted value from audience-age profile."})
+                dq.append(
+                    {
+                        "entity_type": "influencer_audience",
+                        "entity_id": influencer_id,
+                        "dq_code": "AUDIENCE_AGE_SCHEMA_SHIFT",
+                        "severity": "WARN",
+                        "evidence": r.get("audience_age_raw", ""),
+                        "action": "Exclude shifted value from audience-age profile.",
+                    }
+                )
         gender_total = sum(gender_counts.values())
         dominant_gender = gender_counts.most_common(1)[0][0] if gender_total else "unknown"
         gender_share = (gender_counts[dominant_gender] / gender_total) if gender_total else None
         age_total = sum(age_counts.values())
         dominant_age = age_counts.most_common(1)[0][0] if age_total else ""
-        profiles.append({
-            "influencer_id": influencer_id,
-            "canonical_handle": handles.most_common(1)[0][0] if handles else "",
-            "audience_gender_observation_count": gender_total,
-            "audience_gender_female_count": gender_counts["female"],
-            "audience_gender_male_count": gender_counts["male"],
-            "audience_gender_mixed_count": gender_counts["mixed"],
-            "audience_gender_dominant": dominant_gender,
-            "audience_gender_dominant_share": gender_share,
-            "audience_age_observation_count": age_total,
-            "audience_age_dominant_band": dominant_age,
-            "audience_age_band_counts": ";".join(f"{k}:{v}" for k, v in sorted(age_counts.items())),
-            "audience_profile_confidence": "high" if gender_total >= 2 and age_total >= 2 else ("medium" if gender_total or age_total else "low"),
-            "audience_profile_version": "v1",
-        })
+        profiles.append(
+            {
+                "influencer_id": influencer_id,
+                "canonical_handle": handles.most_common(1)[0][0] if handles else "",
+                "audience_gender_observation_count": gender_total,
+                "audience_gender_female_count": gender_counts["female"],
+                "audience_gender_male_count": gender_counts["male"],
+                "audience_gender_mixed_count": gender_counts["mixed"],
+                "audience_gender_dominant": dominant_gender,
+                "audience_gender_dominant_share": gender_share,
+                "audience_age_observation_count": age_total,
+                "audience_age_dominant_band": dominant_age,
+                "audience_age_band_counts": ";".join(
+                    f"{k}:{v}" for k, v in sorted(age_counts.items())
+                ),
+                "audience_profile_confidence": "high"
+                if gender_total >= 2 and age_total >= 2
+                else ("medium" if gender_total or age_total else "low"),
+                "audience_profile_version": "v1",
+            }
+        )
     return profiles, dq
 
 
@@ -256,31 +372,44 @@ def build_requirement_experience(
         if row.get("canonical_handle"):
             handles[iid][row["canonical_handle"]] += 1
         for tag in str(req.get("campaign_theme_tags", "")).split(";"):
-            if tag: theme[iid][tag] += 1
+            if tag:
+                theme[iid][tag] += 1
         for tag in str(req.get("persona_tags", "")).split(";"):
-            if tag: persona[iid][tag] += 1
+            if tag:
+                persona[iid][tag] += 1
         for tag in str(req.get("content_style_tags", "")).split(";"):
-            if tag: style[iid][tag] += 1
+            if tag:
+                style[iid][tag] += 1
     all_iids = sorted(set(campaign_ids) | set(handles))
     out: list[dict[str, object]] = []
     for iid in all_iids:
-        out.append({
-            "influencer_id": iid,
-            "canonical_handle": handles[iid].most_common(1)[0][0] if handles[iid] else "",
-            "campaign_experience_count": len(campaign_ids[iid]),
-            "theme_experience_tags": ";".join(sorted(theme[iid])),
-            "theme_experience_counts": ";".join(f"{k}:{theme[iid][k]}" for k in sorted(theme[iid])),
-            "persona_requirement_experience_tags": ";".join(sorted(persona[iid])),
-            "persona_requirement_experience_counts": ";".join(f"{k}:{persona[iid][k]}" for k in sorted(persona[iid])),
-            "content_style_experience_tags": ";".join(sorted(style[iid])),
-            "content_style_experience_counts": ";".join(f"{k}:{style[iid][k]}" for k in sorted(style[iid])),
-            "experience_semantics": "historical_campaign_requirement_exposure_not_intrinsic_creator_trait",
-            "requirement_experience_version": "v1",
-        })
+        out.append(
+            {
+                "influencer_id": iid,
+                "canonical_handle": handles[iid].most_common(1)[0][0] if handles[iid] else "",
+                "campaign_experience_count": len(campaign_ids[iid]),
+                "theme_experience_tags": ";".join(sorted(theme[iid])),
+                "theme_experience_counts": ";".join(
+                    f"{k}:{theme[iid][k]}" for k in sorted(theme[iid])
+                ),
+                "persona_requirement_experience_tags": ";".join(sorted(persona[iid])),
+                "persona_requirement_experience_counts": ";".join(
+                    f"{k}:{persona[iid][k]}" for k in sorted(persona[iid])
+                ),
+                "content_style_experience_tags": ";".join(sorted(style[iid])),
+                "content_style_experience_counts": ";".join(
+                    f"{k}:{style[iid][k]}" for k in sorted(style[iid])
+                ),
+                "experience_semantics": "historical_campaign_requirement_exposure_not_intrinsic_creator_trait",
+                "requirement_experience_version": "v1",
+            }
+        )
     return out
 
 
-def age_overlap_score(target_min: int | None, target_max: int | None, observed_band: str) -> float | None:
+def age_overlap_score(
+    target_min: int | None, target_max: int | None, observed_band: str
+) -> float | None:
     if target_min is None or target_max is None or not observed_band:
         return None
     m = AGE_RE.search(observed_band)

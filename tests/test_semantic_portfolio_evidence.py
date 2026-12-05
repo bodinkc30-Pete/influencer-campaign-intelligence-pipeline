@@ -29,7 +29,9 @@ def test_historical_feature_contract_has_unique_implemented_metrics():
 
 
 def test_matching_weight_contract_is_governed_and_complete():
-    data = json.loads((ROOT / "config" / "matching_v2_config.example.json").read_text(encoding="utf-8"))
+    data = json.loads(
+        (ROOT / "config" / "matching_v2_config.example.json").read_text(encoding="utf-8")
+    )
     config = load_v2_config(data)
     assert set(config.weights) == REQUIRED_WEIGHT_KEYS
     assert sum(config.weights.values()) == pytest.approx(1.0)
@@ -51,7 +53,9 @@ def test_entity_glossary_contains_required_business_entities():
 
 
 def test_synthetic_identity_example_keeps_ambiguous_identity_unpromoted():
-    with (SEMANTIC / "synthetic_identity_resolution_example.csv").open(encoding="utf-8", newline="") as fh:
+    with (SEMANTIC / "synthetic_identity_resolution_example.csv").open(
+        encoding="utf-8", newline=""
+    ) as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) == 4
     assert len({row["source_observation_id"] for row in rows}) == 4

@@ -10,7 +10,9 @@ from src.sheet_classifier import classify_sheet, load_rules
 from src.xlsx_probe import iter_xlsx, probe_workbook
 
 
-def build_inventory(input_dir: Path, rules_path: Path, overrides_path: Path | None = None) -> list[dict[str, object]]:
+def build_inventory(
+    input_dir: Path, rules_path: Path, overrides_path: Path | None = None
+) -> list[dict[str, object]]:
     rules = load_rules(rules_path, overrides_path)
     rows: list[dict[str, object]] = []
     for workbook_path in iter_xlsx(input_dir):
@@ -47,7 +49,9 @@ def write_csv(rows: list[dict[str, object]], output_path: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Inventory and classify workbook sheets without loading business rows.")
+    parser = argparse.ArgumentParser(
+        description="Inventory and classify workbook sheets without loading business rows."
+    )
     parser.add_argument("--input-dir", required=True, type=Path)
     parser.add_argument("--rules", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
@@ -68,7 +72,10 @@ def main() -> int:
         status = "FAIL"
         failures.append(f"expected {args.expected_sheets} sheets, discovered {len(rows)}")
     candidate_count = counts.get("influencer_candidate", 0)
-    if args.expected_candidate_sheets is not None and candidate_count != args.expected_candidate_sheets:
+    if (
+        args.expected_candidate_sheets is not None
+        and candidate_count != args.expected_candidate_sheets
+    ):
         status = "FAIL"
         failures.append(
             f"expected {args.expected_candidate_sheets} influencer_candidate sheets, discovered {candidate_count}"

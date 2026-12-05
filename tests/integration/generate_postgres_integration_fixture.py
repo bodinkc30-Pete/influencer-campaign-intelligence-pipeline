@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import argparse
 import csv
@@ -412,9 +412,7 @@ def validate_fixture() -> None:
         extra = [column for column in row if column not in columns]
 
         if missing or extra:
-            raise ValueError(
-                f"{table_name}: missing={missing}; extra={extra}"
-            )
+            raise ValueError(f"{table_name}: missing={missing}; extra={extra}")
 
 
 def write_fixture(output_dir: Path) -> None:

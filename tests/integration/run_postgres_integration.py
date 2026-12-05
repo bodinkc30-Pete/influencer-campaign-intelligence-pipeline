@@ -80,9 +80,7 @@ def psql_query(
     )
 
     if result.returncode != 0:
-        raise RuntimeError(
-            f"psql query failed for database={database}"
-        )
+        raise RuntimeError(f"psql query failed for database={database}")
 
     return result.stdout.strip()
 
@@ -154,15 +152,10 @@ def run_warehouse(
     )
 
     if result.returncode != 0:
-        raise RuntimeError(
-            "Warehouse runner failed with "
-            f"exit code {result.returncode}"
-        )
+        raise RuntimeError(f"Warehouse runner failed with exit code {result.returncode}")
 
     if not evidence_json.is_file():
-        raise RuntimeError(
-            f"Evidence file not created: {evidence_json}"
-        )
+        raise RuntimeError(f"Evidence file not created: {evidence_json}")
 
     return json.loads(
         evidence_json.read_text(
@@ -174,8 +167,7 @@ def run_warehouse(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Run real PostgreSQL warehouse integration test "
-            "using public-safe synthetic data."
+            "Run real PostgreSQL warehouse integration test using public-safe synthetic data."
         )
     )
     parser.add_argument(
@@ -205,16 +197,11 @@ def main() -> int:
     args = parse_args()
 
     if not os.environ.get("PGPASSWORD"):
-        raise RuntimeError(
-            "PGPASSWORD must be set for integration testing."
-        )
+        raise RuntimeError("PGPASSWORD must be set for integration testing.")
 
     project_root = Path(__file__).resolve().parents[2]
 
-    database = (
-        "influencer_ci_"
-        + uuid.uuid4().hex[:12]
-    )
+    database = "influencer_ci_" + uuid.uuid4().hex[:12]
 
     child_env = os.environ.copy()
 
@@ -230,18 +217,12 @@ def main() -> int:
             port=str(args.port),
             user=args.user,
             database=args.admin_database,
-            sql=(
-                "SELECT count(*) "
-                "FROM pg_database "
-                f"WHERE datname = '{database}';"
-            ),
+            sql=(f"SELECT count(*) FROM pg_database WHERE datname = '{database}';"),
             env=child_env,
         )
 
         if exists_before != "0":
-            raise RuntimeError(
-                "Integration database unexpectedly exists."
-            )
+            raise RuntimeError("Integration database unexpectedly exists.")
 
         create_result = run_command(
             [
@@ -264,16 +245,12 @@ def main() -> int:
         )
 
         if create_result.returncode != 0:
-            raise RuntimeError(
-                "Unable to create integration database."
-            )
+            raise RuntimeError("Unable to create integration database.")
 
         created = True
         print("DATABASE_CREATED=True")
 
-        with tempfile.TemporaryDirectory(
-            prefix="influencer-pg-ci-"
-        ) as temp_dir:
+        with tempfile.TemporaryDirectory(prefix="influencer-pg-ci-") as temp_dir:
             temp_root = Path(temp_dir)
             load_dir = temp_root / "load"
             write_fixture(load_dir)
@@ -281,15 +258,11 @@ def main() -> int:
             csv_files = sorted(load_dir.glob("*.csv"))
 
             if len(csv_files) != 9:
-                raise RuntimeError(
-                    f"Expected 9 fixture CSVs, found {len(csv_files)}"
-                )
+                raise RuntimeError(f"Expected 9 fixture CSVs, found {len(csv_files)}")
 
             print("FIXTURE_CSV_COUNT=9")
 
-            first_evidence_path = (
-                temp_root / "first_run.json"
-            )
+            first_evidence_path = temp_root / "first_run.json"
 
             first = run_warehouse(
                 project_root=project_root,
@@ -304,36 +277,21 @@ def main() -> int:
                 env=child_env,
             )
 
-            print(
-                f"FIRST_STATUS={first.get('status')}"
-            )
-            print(
-                f"FIRST_SKIPPED={first.get('skipped')}"
-            )
-            print(
-                "FIRST_SOURCE_ROWS="
-                f"{first.get('source_rows')}"
-            )
+            print(f"FIRST_STATUS={first.get('status')}")
+            print(f"FIRST_SKIPPED={first.get('skipped')}")
+            print(f"FIRST_SOURCE_ROWS={first.get('source_rows')}")
 
             if first.get("status") != "SUCCESS":
-                raise AssertionError(
-                    "First warehouse load was not SUCCESS."
-                )
+                raise AssertionError("First warehouse load was not SUCCESS.")
 
             if first.get("skipped") is not False:
-                raise AssertionError(
-                    "First warehouse load was unexpectedly skipped."
-                )
+                raise AssertionError("First warehouse load was unexpectedly skipped.")
 
             if first.get("file_count") != 9:
-                raise AssertionError(
-                    "First warehouse load file_count != 9."
-                )
+                raise AssertionError("First warehouse load file_count != 9.")
 
             if first.get("source_rows") != 9:
-                raise AssertionError(
-                    "First warehouse load source_rows != 9."
-                )
+                raise AssertionError("First warehouse load source_rows != 9.")
 
             counts_before = core_counts(
                 psql=args.psql_path,
@@ -352,17 +310,10 @@ def main() -> int:
                 )
             )
 
-            if any(
-                count != 1
-                for count in counts_before.values()
-            ):
-                raise AssertionError(
-                    "Expected exactly one row in each core table."
-                )
+            if any(count != 1 for count in counts_before.values()):
+                raise AssertionError("Expected exactly one row in each core table.")
 
-            second_evidence_path = (
-                temp_root / "second_run.json"
-            )
+            second_evidence_path = temp_root / "second_run.json"
 
             second = run_warehouse(
                 project_root=project_root,
@@ -377,36 +328,21 @@ def main() -> int:
                 env=child_env,
             )
 
-            print(
-                f"SECOND_STATUS={second.get('status')}"
-            )
-            print(
-                f"SECOND_SKIPPED={second.get('skipped')}"
-            )
+            print(f"SECOND_STATUS={second.get('status')}")
+            print(f"SECOND_SKIPPED={second.get('skipped')}")
 
             if second.get("status") != "SKIPPED":
-                raise AssertionError(
-                    "Second warehouse run was not SKIPPED."
-                )
+                raise AssertionError("Second warehouse run was not SKIPPED.")
 
             if second.get("skipped") is not True:
-                raise AssertionError(
-                    "Second warehouse run skipped flag != True."
-                )
+                raise AssertionError("Second warehouse run skipped flag != True.")
 
-            fingerprint_match = (
-                second.get("batch_fingerprint")
-                == first.get("batch_fingerprint")
-            )
+            fingerprint_match = second.get("batch_fingerprint") == first.get("batch_fingerprint")
 
-            print(
-                f"FINGERPRINT_MATCH={fingerprint_match}"
-            )
+            print(f"FINGERPRINT_MATCH={fingerprint_match}")
 
             if not fingerprint_match:
-                raise AssertionError(
-                    "Same fixture produced different fingerprints."
-                )
+                raise AssertionError("Same fixture produced different fingerprints.")
 
             counts_after = core_counts(
                 psql=args.psql_path,
@@ -425,19 +361,12 @@ def main() -> int:
                 )
             )
 
-            row_counts_unchanged = (
-                counts_before == counts_after
-            )
+            row_counts_unchanged = counts_before == counts_after
 
-            print(
-                "ROW_COUNTS_UNCHANGED="
-                f"{row_counts_unchanged}"
-            )
+            print(f"ROW_COUNTS_UNCHANGED={row_counts_unchanged}")
 
             if not row_counts_unchanged:
-                raise AssertionError(
-                    "Core row counts changed after same-batch rerun."
-                )
+                raise AssertionError("Core row counts changed after same-batch rerun.")
 
         print("POSTGRES_INTEGRATION_STATUS=PASS")
         return 0
@@ -481,10 +410,7 @@ def main() -> int:
                 env=child_env,
             )
 
-            print(
-                "DATABASE_DROPPED="
-                f"{drop_result.returncode == 0}"
-            )
+            print(f"DATABASE_DROPPED={drop_result.returncode == 0}")
 
 
 if __name__ == "__main__":

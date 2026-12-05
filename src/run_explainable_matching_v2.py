@@ -25,7 +25,9 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run leakage-guarded explainable matching v2 for fit-ready campaigns.")
+    parser = argparse.ArgumentParser(
+        description="Run leakage-guarded explainable matching v2 for fit-ready campaigns."
+    )
     parser.add_argument("--master", required=True, type=Path)
     parser.add_argument("--campaign-facts", required=True, type=Path)
     parser.add_argument("--campaign-registry", required=True, type=Path)
@@ -66,30 +68,79 @@ def main() -> int:
             campaign_observations,
             normalized_by_id,
         )
-        target_scores, run = score_target_campaign(target, budget_by_id.get(target["campaign_id"], {}), context, config)
+        target_scores, run = score_target_campaign(
+            target, budget_by_id.get(target["campaign_id"], {}), context, config
+        )
         scores.extend(target_scores)
         runs.append(run)
-        leakage.append({
-            "scenario_id": run["scenario_id"],
-            "target_campaign_id": target["campaign_id"],
-            "target_campaign_display_name": target.get("campaign_display_name", ""),
-            **audit,
-            "target_outcome_fields_used_in_score": 0,
-            "leakage_guard_status": "PASS" if audit["target_campaign_rows_used_in_score"] == 0 else "FAIL",
-        })
+        leakage.append(
+            {
+                "scenario_id": run["scenario_id"],
+                "target_campaign_id": target["campaign_id"],
+                "target_campaign_display_name": target.get("campaign_display_name", ""),
+                **audit,
+                "target_outcome_fields_used_in_score": 0,
+                "leakage_guard_status": "PASS"
+                if audit["target_campaign_rows_used_in_score"] == 0
+                else "FAIL",
+            }
+        )
 
-    shortlists = [row for row in scores if row["eligibility_status"] == "eligible" and int(row["rank"] or 0) <= config.shortlist_size]
+    shortlists = [
+        row
+        for row in scores
+        if row["eligibility_status"] == "eligible"
+        and int(row["rank"] or 0) <= config.shortlist_size
+    ]
     rejections = [row for row in scores if row["eligibility_status"] == "ineligible"]
     reconciliation = [
-        {"metric": "fit_ready_target_campaigns", "value": len(runs), "status": "PASS" if len(runs) > 0 else "FAIL"},
+        {
+            "metric": "fit_ready_target_campaigns",
+            "value": len(runs),
+            "status": "PASS" if len(runs) > 0 else "FAIL",
+        },
         {"metric": "candidate_score_rows", "value": len(scores), "status": "PASS"},
         {"metric": "shortlist_rows", "value": len(shortlists), "status": "PASS"},
         {"metric": "eligibility_rejection_rows", "value": len(rejections), "status": "PASS"},
-        {"metric": "duplicate_scenario_influencer_rows", "value": len(scores) - len({(r["scenario_id"], r["influencer_id"]) for r in scores}), "status": "PASS" if len(scores) == len({(r["scenario_id"], r["influencer_id"]) for r in scores}) else "FAIL"},
-        {"metric": "eligible_rows_missing_rank", "value": sum(1 for r in scores if r["eligibility_status"] == "eligible" and not r["rank"]), "status": "PASS" if all(r["rank"] for r in scores if r["eligibility_status"] == "eligible") else "FAIL"},
-        {"metric": "ineligible_rows_with_rank", "value": sum(1 for r in scores if r["eligibility_status"] == "ineligible" and r["rank"]), "status": "PASS" if all(not r["rank"] for r in scores if r["eligibility_status"] == "ineligible") else "FAIL"},
-        {"metric": "leakage_audit_failures", "value": sum(1 for r in leakage if r["leakage_guard_status"] != "PASS"), "status": "PASS" if all(r["leakage_guard_status"] == "PASS" for r in leakage) else "FAIL"},
-        {"metric": "target_outcome_fields_used_in_score", "value": sum(int(r["target_outcome_fields_used_in_score"]) for r in leakage), "status": "PASS" if all(int(r["target_outcome_fields_used_in_score"]) == 0 for r in leakage) else "FAIL"},
+        {
+            "metric": "duplicate_scenario_influencer_rows",
+            "value": len(scores) - len({(r["scenario_id"], r["influencer_id"]) for r in scores}),
+            "status": "PASS"
+            if len(scores) == len({(r["scenario_id"], r["influencer_id"]) for r in scores})
+            else "FAIL",
+        },
+        {
+            "metric": "eligible_rows_missing_rank",
+            "value": sum(
+                1 for r in scores if r["eligibility_status"] == "eligible" and not r["rank"]
+            ),
+            "status": "PASS"
+            if all(r["rank"] for r in scores if r["eligibility_status"] == "eligible")
+            else "FAIL",
+        },
+        {
+            "metric": "ineligible_rows_with_rank",
+            "value": sum(
+                1 for r in scores if r["eligibility_status"] == "ineligible" and r["rank"]
+            ),
+            "status": "PASS"
+            if all(not r["rank"] for r in scores if r["eligibility_status"] == "ineligible")
+            else "FAIL",
+        },
+        {
+            "metric": "leakage_audit_failures",
+            "value": sum(1 for r in leakage if r["leakage_guard_status"] != "PASS"),
+            "status": "PASS"
+            if all(r["leakage_guard_status"] == "PASS" for r in leakage)
+            else "FAIL",
+        },
+        {
+            "metric": "target_outcome_fields_used_in_score",
+            "value": sum(int(r["target_outcome_fields_used_in_score"]) for r in leakage),
+            "status": "PASS"
+            if all(int(r["target_outcome_fields_used_in_score"]) == 0 for r in leakage)
+            else "FAIL",
+        },
     ]
 
     write_csv(args.output_dir / "match_v2_run.csv", runs)

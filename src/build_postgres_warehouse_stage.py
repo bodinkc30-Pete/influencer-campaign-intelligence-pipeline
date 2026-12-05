@@ -33,7 +33,9 @@ except ImportError:
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Build PostgreSQL load-ready staging CSVs from governed canonical CSVs.")
+    p = argparse.ArgumentParser(
+        description="Build PostgreSQL load-ready staging CSVs from governed canonical CSVs."
+    )
     p.add_argument("--influencer-master", type=Path, required=True)
     p.add_argument("--identity-alias", type=Path, required=True)
     p.add_argument("--brand-registry", type=Path, required=True)
@@ -61,7 +63,9 @@ def build_tables(args: argparse.Namespace) -> dict[str, list[dict[str, str]]]:
     }
 
     tables["fact_campaign_deliverable"] = [
-        add_parsed_date(add_parsed_date(row, "scheduled_date", "scheduled_date"), "posted_date", "posted_date")
+        add_parsed_date(
+            add_parsed_date(row, "scheduled_date", "scheduled_date"), "posted_date", "posted_date"
+        )
         for row in tables["fact_campaign_deliverable"]
     ]
     tables["fact_influencer_performance"] = [
@@ -92,15 +96,19 @@ def main() -> int:
         if blank:
             problems.append(f"{name}:BLANK_PRIMARY_KEY:{len(blank)}")
         first, second, changed = simulate_idempotent_upsert(rows, TABLE_CONTRACTS[name].primary_key)
-        checks.append({
-            "table_name": name,
-            "source_rows": len(rows),
-            "unique_primary_keys": first,
-            "rerun_rows": second,
-            "rerun_changed_rows": changed,
-            "fingerprint": table_fingerprint(rows, TABLE_CONTRACTS[name].primary_key),
-            "status": "PASS" if not missing and not dup and not blank and first == second and changed == 0 else "FAIL",
-        })
+        checks.append(
+            {
+                "table_name": name,
+                "source_rows": len(rows),
+                "unique_primary_keys": first,
+                "rerun_rows": second,
+                "rerun_changed_rows": changed,
+                "fingerprint": table_fingerprint(rows, TABLE_CONTRACTS[name].primary_key),
+                "status": "PASS"
+                if not missing and not dup and not blank and first == second and changed == 0
+                else "FAIL",
+            }
+        )
 
     fk = foreign_key_violations(tables)
     if fk:
@@ -109,24 +117,34 @@ def main() -> int:
     for name, rows in tables.items():
         write_csv(args.output_dir / f"{name}.csv", rows)
     write_csv(args.output_dir / "warehouse_preflight_checks.csv", checks)
-    write_csv(args.output_dir / "warehouse_fk_violations.csv", fk, fieldnames=[
-        "child_table", "child_columns", "child_key", "parent_table", "parent_columns"
-    ])
+    write_csv(
+        args.output_dir / "warehouse_fk_violations.csv",
+        fk,
+        fieldnames=["child_table", "child_columns", "child_key", "parent_table", "parent_columns"],
+    )
     (args.output_dir / "warehouse_preflight_summary.json").write_text(
-        json.dumps({
-            "status": "PASS" if not problems else "FAIL",
-            "table_count": len(tables),
-            "foreign_key_violation_count": len(fk),
-            "problem_count": len(problems),
-            "problems": problems,
-        }, ensure_ascii=False, indent=2),
+        json.dumps(
+            {
+                "status": "PASS" if not problems else "FAIL",
+                "table_count": len(tables),
+                "foreign_key_violation_count": len(fk),
+                "problem_count": len(problems),
+                "problems": problems,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
 
     if problems:
         print(json.dumps({"status": "FAIL", "problems": problems}, ensure_ascii=False))
         return 2
-    print(json.dumps({"status": "PASS", "tables": {k: len(v) for k, v in tables.items()}}, ensure_ascii=False))
+    print(
+        json.dumps(
+            {"status": "PASS", "tables": {k: len(v) for k, v in tables.items()}}, ensure_ascii=False
+        )
+    )
     return 0
 
 

@@ -49,8 +49,6 @@ def duplicate_hash_groups(records: list[SourceFileRecord]) -> dict[str, list[str
     return {digest: names for digest, names in groups.items() if len(names) > 1}
 
 
-
-
 def discovery_gate_failures(
     records: list[SourceFileRecord],
     expected_count: int | None = None,
@@ -64,6 +62,7 @@ def discovery_gate_failures(
         failures.append("duplicate workbook content hashes detected")
     return failures
 
+
 def write_csv(records: list[SourceFileRecord], output_path: Path) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8-sig", newline="") as file_obj:
@@ -73,7 +72,9 @@ def write_csv(records: list[SourceFileRecord], output_path: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Discover private Excel source files and compute SHA-256 hashes.")
+    parser = argparse.ArgumentParser(
+        description="Discover private Excel source files and compute SHA-256 hashes."
+    )
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--expected-count", type=int, default=None)

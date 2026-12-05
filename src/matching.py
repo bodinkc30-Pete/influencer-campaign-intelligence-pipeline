@@ -136,7 +136,10 @@ def _eligibility(row: dict[str, str], config: MatchingConfig) -> tuple[bool, lis
     elif fee is not None and fee > config.max_fee:
         reasons.append("fee_over_budget")
 
-    if config.reject_campaign_history_dq_warn and parse_int(row.get("campaign_history_dq_warn_count")) > 0:
+    if (
+        config.reject_campaign_history_dq_warn
+        and parse_int(row.get("campaign_history_dq_warn_count")) > 0
+    ):
         reasons.append("campaign_history_dq_warn")
 
     return (len(reasons) == 0, reasons)
@@ -145,7 +148,13 @@ def _eligibility(row: dict[str, str], config: MatchingConfig) -> tuple[bool, lis
 def _data_confidence(row: dict[str, str]) -> float:
     score = 0.0
     identity = str(row.get("identity_confidence", ""))
-    score += 10.0 if identity == "deterministic_exact" else 8.0 if identity == "reviewed_evidence" else 0.0
+    score += (
+        10.0
+        if identity == "deterministic_exact"
+        else 8.0
+        if identity == "reviewed_evidence"
+        else 0.0
+    )
     score += 20.0 if parse_int(row.get("selected_known_campaign_count")) > 0 else 0.0
     score += 20.0 if parse_bool(row.get("has_fee_history")) else 0.0
     score += 25.0 if parse_bool(row.get("has_performance_history")) else 0.0
@@ -171,23 +180,33 @@ def _candidate_components(
         "cross_brand_experience": _bounded_score(brand_count, config.brand_count_cap),
         "selection_history": (selected_rate * 100.0) if selected_rate is not None else neutral,
         "view_performance": view_percentiles.get(str(row.get("influencer_id", "")), neutral),
-        "budget_headroom": max(0.0, min(100.0, (1.0 - (fee / config.max_fee)) * 100.0)) if fee is not None else neutral,
+        "budget_headroom": max(0.0, min(100.0, (1.0 - (fee / config.max_fee)) * 100.0))
+        if fee is not None
+        else neutral,
         "operational_reliability": (posted_rate * 100.0) if posted_rate is not None else neutral,
         "data_confidence": _data_confidence(row),
     }
 
 
-def _positive_reasons(row: dict[str, str], components: dict[str, float], config: MatchingConfig) -> list[str]:
+def _positive_reasons(
+    row: dict[str, str], components: dict[str, float], config: MatchingConfig
+) -> list[str]:
     fee = parse_float(row.get("fee_observed_median"))
     reasons = [
         f"Observed in {parse_int(row.get('campaign_count'))} campaign source-instance(s) across {parse_int(row.get('brand_count'))} brand(s).",
     ]
     if parse_float(row.get("selected_rate")) is not None:
-        reasons.append(f"Historical selected rate is {parse_float(row.get('selected_rate')) * 100:.1f}% over known selection outcomes.")
+        reasons.append(
+            f"Historical selected rate is {parse_float(row.get('selected_rate')) * 100:.1f}% over known selection outcomes."
+        )
     if parse_int(row.get("views_record_count")) > 0:
-        reasons.append(f"Content-view performance score is {components['view_performance']:.1f}/100 within the eligible population.")
+        reasons.append(
+            f"Content-view performance score is {components['view_performance']:.1f}/100 within the eligible population."
+        )
     if fee is not None:
-        reasons.append(f"Median observed fee {fee:,.0f} is within the configured {config.max_fee:,.0f} cap.")
+        reasons.append(
+            f"Median observed fee {fee:,.0f} is within the configured {config.max_fee:,.0f} cap."
+        )
     if parse_bool(row.get("has_post_history")):
         reasons.append("Has governed deliverable post-status evidence.")
     reasons.append(f"Data confidence score is {components['data_confidence']:.1f}/100.")
@@ -197,16 +216,24 @@ def _positive_reasons(row: dict[str, str], components: dict[str, float], config:
 def _cautions(row: dict[str, str]) -> list[str]:
     cautions: list[str] = []
     if not parse_bool(row.get("has_performance_history")):
-        cautions.append("No promoted influencer/content performance history; neutral view score used.")
+        cautions.append(
+            "No promoted influencer/content performance history; neutral view score used."
+        )
     if not parse_bool(row.get("has_post_history")):
-        cautions.append("No governed deliverable post-status history; neutral operational score used.")
+        cautions.append(
+            "No governed deliverable post-status history; neutral operational score used."
+        )
     fee = parse_float(row.get("fee_observed_median"))
     if fee is not None and abs(fee) < 1e-12:
-        cautions.append("Observed median fee is 0; this may represent free/barter or a source convention and is not guaranteed future zero-cost booking.")
+        cautions.append(
+            "Observed median fee is 0; this may represent free/barter or a source convention and is not guaranteed future zero-cost booking."
+        )
     if parse_int(row.get("campaign_history_dq_warn_count")) > 0:
         cautions.append("Campaign-history DQ warning exists; retained as confidence evidence.")
     if str(row.get("identity_confidence", "")) == "reviewed_evidence":
-        cautions.append("Identity was promoted through governed manual-review evidence rather than exact-only clustering.")
+        cautions.append(
+            "Identity was promoted through governed manual-review evidence rather than exact-only clustering."
+        )
     return cautions
 
 
@@ -240,39 +267,51 @@ def rank_candidates(
         )
         positives = _positive_reasons(row, components, config) if eligible else []
         cautions = _cautions(row) if eligible else []
-        results.append({
-            "scenario_id": config.scenario_id,
-            "config_version": config.config_version,
-            "influencer_id": inf_id,
-            "canonical_handle": row.get("canonical_handle", ""),
-            "platform": row.get("platform", ""),
-            "eligibility_status": "eligible" if eligible else "ineligible",
-            "eligibility_reasons": " | ".join(rejection_reasons),
-            "historical_experience_score": components.get("historical_experience"),
-            "cross_brand_experience_score": components.get("cross_brand_experience"),
-            "selection_history_score": components.get("selection_history"),
-            "view_performance_score": components.get("view_performance"),
-            "budget_headroom_score": components.get("budget_headroom"),
-            "operational_reliability_score": components.get("operational_reliability"),
-            "data_confidence_score": components.get("data_confidence"),
-            "total_score": total_score,
-            "rank": None,
-            "fee_observed_median": parse_float(row.get("fee_observed_median")),
-            "campaign_count": parse_int(row.get("campaign_count")),
-            "brand_count": parse_int(row.get("brand_count")),
-            "views_median": parse_float(row.get("views_median")),
-            "positive_reasons": " | ".join(positives),
-            "cautions": " | ".join(cautions),
-            "matching_version": "v1",
-        })
+        results.append(
+            {
+                "scenario_id": config.scenario_id,
+                "config_version": config.config_version,
+                "influencer_id": inf_id,
+                "canonical_handle": row.get("canonical_handle", ""),
+                "platform": row.get("platform", ""),
+                "eligibility_status": "eligible" if eligible else "ineligible",
+                "eligibility_reasons": " | ".join(rejection_reasons),
+                "historical_experience_score": components.get("historical_experience"),
+                "cross_brand_experience_score": components.get("cross_brand_experience"),
+                "selection_history_score": components.get("selection_history"),
+                "view_performance_score": components.get("view_performance"),
+                "budget_headroom_score": components.get("budget_headroom"),
+                "operational_reliability_score": components.get("operational_reliability"),
+                "data_confidence_score": components.get("data_confidence"),
+                "total_score": total_score,
+                "rank": None,
+                "fee_observed_median": parse_float(row.get("fee_observed_median")),
+                "campaign_count": parse_int(row.get("campaign_count")),
+                "brand_count": parse_int(row.get("brand_count")),
+                "views_median": parse_float(row.get("views_median")),
+                "positive_reasons": " | ".join(positives),
+                "cautions": " | ".join(cautions),
+                "matching_version": "v1",
+            }
+        )
 
     eligible_rows = [r for r in results if r["eligibility_status"] == "eligible"]
     eligible_rows.sort(
         key=lambda r: (
             -(float(r["total_score"]) if r["total_score"] is not None else -1.0),
-            -(float(r["data_confidence_score"]) if r["data_confidence_score"] is not None else -1.0),
-            -(float(r["view_performance_score"]) if r["view_performance_score"] is not None else -1.0),
-            float(r["fee_observed_median"]) if r["fee_observed_median"] is not None else float("inf"),
+            -(
+                float(r["data_confidence_score"])
+                if r["data_confidence_score"] is not None
+                else -1.0
+            ),
+            -(
+                float(r["view_performance_score"])
+                if r["view_performance_score"] is not None
+                else -1.0
+            ),
+            float(r["fee_observed_median"])
+            if r["fee_observed_median"] is not None
+            else float("inf"),
             str(r["canonical_handle"]),
             str(r["influencer_id"]),
         )

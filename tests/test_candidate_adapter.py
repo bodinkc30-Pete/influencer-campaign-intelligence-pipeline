@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from src.candidate_adapter import adapt_candidate_sheet, identity_observation, load_contract, parse_fee, parse_number
+from src.candidate_adapter import (
+    adapt_candidate_sheet,
+    identity_observation,
+    load_contract,
+    parse_fee,
+    parse_number,
+)
 from src.sheet_classifier import load_rules
 
 RULES = load_rules(Path("config/sheet_classification_rules.json"))
@@ -31,10 +37,26 @@ def test_identity_conflict_keeps_canonical_blank():
 
 
 def test_pii_values_are_not_emitted():
-    header = ["Number", "Influencer", "Link Tiktok", "Follower", "Engagement %", "BUDGET", "ที่อยู่จัดส่ง"]
+    header = [
+        "Number",
+        "Influencer",
+        "Link Tiktok",
+        "Follower",
+        "Engagement %",
+        "BUDGET",
+        "ที่อยู่จัดส่ง",
+    ]
     rows = [
         header,
-        [1, "creator_a", "https://www.tiktok.com/@creator_a", 1000, 0.1, 1500, "SECRET ADDRESS 0812345678"],
+        [
+            1,
+            "creator_a",
+            "https://www.tiktok.com/@creator_a",
+            1000,
+            0.1,
+            1500,
+            "SECRET ADDRESS 0812345678",
+        ],
     ]
     records = adapt_candidate_sheet("workbook.xlsx", "Influencer", rows, RULES, CONTRACT)
     record_text = str(records[0])
@@ -62,7 +84,15 @@ def test_non_tiktok_influencer_header_ends_tiktok_section():
         [1, "creator_a", "https://www.tiktok.com/@creator_a", 1000, 0.1, 1500, "ผู้หญิง"],
         ["Influencer LEMON8"],
         ["Number", "Influencer", "Link Lemon8", "Follower", "BUDGET", "เลือก 5", "ชื่อ-ที่อยู่"],
-        [1, "creator_b", "https://www.lemon8-app.com/@creator_b", 1200, 800, True, "SECRET ADDRESS 0812345678"],
+        [
+            1,
+            "creator_b",
+            "https://www.lemon8-app.com/@creator_b",
+            1200,
+            800,
+            True,
+            "SECRET ADDRESS 0812345678",
+        ],
     ]
     records = adapt_candidate_sheet("workbook.xlsx", "Influencer", rows, RULES, CONTRACT)
     assert len(records) == 1
@@ -83,7 +113,15 @@ def test_summary_metric_row_is_not_candidate():
 def test_value_level_pii_guard_suppresses_misaligned_address():
     rows = [
         ["Number", "Influencer", "Link Tiktok", "Follower", "Engagement %", "BUDGET", "เพศผู้ติดตาม"],
-        [1, "creator_a", "https://www.tiktok.com/@creator_a", 1000, 0.1, 1500, "ที่อยู่ 99 ถนนสุขุมวิท เขตบางนา 0812345678"],
+        [
+            1,
+            "creator_a",
+            "https://www.tiktok.com/@creator_a",
+            1000,
+            0.1,
+            1500,
+            "ที่อยู่ 99 ถนนสุขุมวิท เขตบางนา 0812345678",
+        ],
     ]
     records = adapt_candidate_sheet("workbook.xlsx", "Influencer", rows, RULES, CONTRACT)
     assert records[0]["audience_gender_raw"] == ""
@@ -104,7 +142,17 @@ def test_candidate_header_without_influencer_label_still_closes_previous_section
     rows = [
         ["Number", "Influencer", "Link Tiktok", "Follower", "Engagement %", "BUDGET"],
         [1, "creator_a", "https://www.tiktok.com/@creator_a", 1000, 0.1, 1500],
-        ["Number", "เลือก", "Link Tiktok", "Follower", "Engangement & View Rate%", "ยอดขาย", "เพศผู้ติดตาม", "อายุผู้ติดตาม", "BUDGET"],
+        [
+            "Number",
+            "เลือก",
+            "Link Tiktok",
+            "Follower",
+            "Engangement & View Rate%",
+            "ยอดขาย",
+            "เพศผู้ติดตาม",
+            "อายุผู้ติดตาม",
+            "BUDGET",
+        ],
         [1, True, "Name (@creator_b) | TikTok", 2000, 0.2, 5000, "ผู้หญิง", "25-34", "*Free*"],
     ]
     records = adapt_candidate_sheet("workbook.xlsx", "Influencer", rows, RULES, CONTRACT)
@@ -118,7 +166,18 @@ def test_content_header_ends_candidate_section():
     rows = [
         ["Number", "Influencer", "Link Tiktok", "Follower", "Engagement %", "BUDGET"],
         [1, "creator_a", "https://www.tiktok.com/@creator_a", 1000, 0.1, 1500],
-        ["Num#", "Influencer", "***", "Follower", "Script", "ส่งดราฟแล้ว", "ลิ้งค์ดราฟ", "สินค้าที่ส่ง", "ลงโพส", "VideoView"],
+        [
+            "Num#",
+            "Influencer",
+            "***",
+            "Follower",
+            "Script",
+            "ส่งดราฟแล้ว",
+            "ลิ้งค์ดราฟ",
+            "สินค้าที่ส่ง",
+            "ลงโพส",
+            "VideoView",
+        ],
         [1, "@creator_b", "รอ insight", 30000, "script text", False, None, "product", "url", 5000],
     ]
     records = adapt_candidate_sheet("workbook.xlsx", "Influencer", rows, RULES, CONTRACT)

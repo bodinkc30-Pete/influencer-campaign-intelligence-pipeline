@@ -1435,3 +1435,9 @@ Build
 The final business story is:
 
 > Turn fragmented influencer data from multiple brands and campaigns into trusted Master Data with historical evidence, then use that governed history to support explainable influencer shortlisting while preserving Data Quality, lineage, security, and human review.
+
+## Engineering upgrade (2026-12-05)
+
+[Before/after evidence and PostgreSQL replay](evidence/engineering-upgrade-20261205/EVIDENCE.md).
+Python 3.14 locked environment, Ruff and 170 passing regression tests (161 baseline + 9 new).
+Missing review provenance is rejected; nine-table synthetic PostgreSQL replay preserves row counts and fingerprint. No private data or production migration.

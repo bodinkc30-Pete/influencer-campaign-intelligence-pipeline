@@ -95,7 +95,9 @@ def build_baseline_manifest(input_dir: Path, rules_path: Path) -> dict:
                 "file_hash_sha256": record.file_hash_sha256,
                 "file_size_bytes": record.file_size_bytes,
                 "sheet_count": len(sheets),
-                "candidate_sheet_count": sum(1 for item in sheets if item["sheet_type"] == "influencer_candidate"),
+                "candidate_sheet_count": sum(
+                    1 for item in sheets if item["sheet_type"] == "influencer_candidate"
+                ),
                 "sheets": sheets,
             }
         )
@@ -178,27 +180,39 @@ def validate_snapshot(
     for filename in sorted(baseline_names - current_names):
         issues.append(
             ReliabilityIssue(
-                "ERROR", "MISSING_WORKBOOK", filename, "",
+                "ERROR",
+                "MISSING_WORKBOOK",
+                filename,
+                "",
                 "Expected workbook is absent from source snapshot.",
-                "present", "missing",
+                "present",
+                "missing",
             )
         )
 
     for filename in sorted(current_names - baseline_names):
         issues.append(
             ReliabilityIssue(
-                "ERROR", "UNEXPECTED_WORKBOOK", filename, "",
+                "ERROR",
+                "UNEXPECTED_WORKBOOK",
+                filename,
+                "",
                 "Workbook was not part of the approved baseline batch.",
-                "absent", "present",
+                "absent",
+                "present",
             )
         )
 
     for digest, filenames in sorted(duplicate_hash_groups(discovered).items()):
         issues.append(
             ReliabilityIssue(
-                "ERROR", "DUPLICATE_WORKBOOK_HASH", ";".join(filenames), "",
+                "ERROR",
+                "DUPLICATE_WORKBOOK_HASH",
+                ";".join(filenames),
+                "",
                 f"Multiple workbook paths share the same SHA-256 prefix {digest[:12]}.",
-                "unique content hash per workbook", f"duplicate_count={len(filenames)}",
+                "unique content hash per workbook",
+                f"duplicate_count={len(filenames)}",
             )
         )
 
@@ -208,9 +222,13 @@ def validate_snapshot(
         if enforce_hashes and current_record.file_hash_sha256 != baseline_wb["file_hash_sha256"]:
             issues.append(
                 ReliabilityIssue(
-                    "ERROR", "WORKBOOK_HASH_CHANGED", filename, "",
+                    "ERROR",
+                    "WORKBOOK_HASH_CHANGED",
+                    filename,
+                    "",
                     "Exact-batch replay hash changed from the approved baseline.",
-                    baseline_wb["file_hash_sha256"][:16], current_record.file_hash_sha256[:16],
+                    baseline_wb["file_hash_sha256"][:16],
+                    current_record.file_hash_sha256[:16],
                 )
             )
 
@@ -220,9 +238,13 @@ def validate_snapshot(
         except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
             issues.append(
                 ReliabilityIssue(
-                    "ERROR", "WORKBOOK_UNREADABLE", filename, "",
+                    "ERROR",
+                    "WORKBOOK_UNREADABLE",
+                    filename,
+                    "",
                     f"OOXML parser could not read workbook: {type(exc).__name__}.",
-                    "readable xlsx", "unreadable",
+                    "readable xlsx",
+                    "unreadable",
                 )
             )
             continue
@@ -231,9 +253,13 @@ def validate_snapshot(
         for sheet_name in sorted(set(baseline_sheets) - set(current_sheets)):
             issues.append(
                 ReliabilityIssue(
-                    "ERROR", "MISSING_SHEET", filename, sheet_name,
+                    "ERROR",
+                    "MISSING_SHEET",
+                    filename,
+                    sheet_name,
                     "Expected sheet is absent from workbook.",
-                    "present", "missing",
+                    "present",
+                    "missing",
                 )
             )
 
@@ -243,9 +269,13 @@ def validate_snapshot(
             if before["non_empty_preview_rows"] > 0 and after["non_empty_preview_rows"] == 0:
                 issues.append(
                     ReliabilityIssue(
-                        "ERROR", "EMPTY_SHEET", filename, sheet_name,
+                        "ERROR",
+                        "EMPTY_SHEET",
+                        filename,
+                        sheet_name,
                         "Sheet had preview data in baseline but is empty now.",
-                        f"non_empty_preview_rows>0 ({before['non_empty_preview_rows']})", "0",
+                        f"non_empty_preview_rows>0 ({before['non_empty_preview_rows']})",
+                        "0",
                     )
                 )
 
@@ -257,17 +287,24 @@ def validate_snapshot(
                     added = sorted(after_headers - before_headers)
                     issues.append(
                         ReliabilityIssue(
-                            "ERROR", "CANDIDATE_SCHEMA_DRIFT", filename, sheet_name,
+                            "ERROR",
+                            "CANDIDATE_SCHEMA_DRIFT",
+                            filename,
+                            sheet_name,
                             "Candidate header signature is no longer recognized."
                             + (f" removed={removed[:6]}" if removed else "")
                             + (f" added={added[:6]}" if added else ""),
-                            "influencer_candidate", after["sheet_type"],
+                            "influencer_candidate",
+                            after["sheet_type"],
                         )
                     )
                 elif before.get("header_signature") != after.get("header_signature"):
                     issues.append(
                         ReliabilityIssue(
-                            "WARN", "CANDIDATE_HEADER_SIGNATURE_CHANGED", filename, sheet_name,
+                            "WARN",
+                            "CANDIDATE_HEADER_SIGNATURE_CHANGED",
+                            filename,
+                            sheet_name,
                             "Candidate sheet remains classifiable, but header signals changed.",
                             ",".join(before.get("header_signature") or []),
                             ",".join(after.get("header_signature") or []),

@@ -1,0 +1,28 @@
+[project]
+name = "influencer-campaign-intelligence-pipeline"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==9.1.1", "ruff==0.16.3"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/build_deliverable_performance_history.py" = ["F401", "F841"]
+"src/build_requirement_fit_layer.py" = ["F401"]
+"src/deliverable_performance.py" = ["F401"]
+"src/postgres_warehouse_runtime.py" = ["F401"]
+"src/reliability_lab.py" = ["F401"]
+"src/requirement_normalization.py" = ["F401"]
+"src/run_operational_reliability_lab.py" = ["F841"]
+"src/warehouse_contract.py" = ["F401"]
