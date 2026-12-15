@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - upgrade/p03-engineering-standard
+      - upgrade/neo-reusable-qa-integration
   pull_request:
     branches:
       - main
@@ -109,3 +110,14 @@ jobs:
       - run: uv run --locked ruff check src tests
       - run: uv run --locked ruff format --check src tests
       - run: uv run --locked pytest -q
+
+  neo-qa:
+    needs: ["fast-quality", "postgres-integration", "locked-engineering"]
+    if: always()
+    permissions:
+      contents: read
+    uses: bodinkc30-Pete/data-engineering-portfolio/.github/workflows/neo-qa-reusable.yml@b2e22066be52edfd3610a0cce9703a9dfca82e26
+    with:
+      gate_sha: b2e22066be52edfd3610a0cce9703a9dfca82e26
+      required_jobs: '["fast-quality","postgres-integration","locked-engineering"]'
+      observed_jobs: ${{ format('{{"fast-quality":"{0}","postgres-integration":"{1}","locked-engineering":"{2}"}}', needs['fast-quality'].result, needs['postgres-integration'].result, needs['locked-engineering'].result) }}
